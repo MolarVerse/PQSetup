@@ -3,7 +3,7 @@
 PQSetup follows [Semantic Versioning](https://semver.org/). This file records
 user-visible changes.
 
-## Unreleased
+## [0.7.0] - 2026-11-30
 
 - Place a fixed number of XYZ guest molecules in an orthorhombic framework and preview the geometry.
 
