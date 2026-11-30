@@ -77,6 +77,16 @@ export async function prepareCrystal(file: File, repeats: string[], block: strin
   return new File([await response.blob()], file.name.replace(/\.cif$/i, "-supercell.rst"));
 }
 
+export async function loadGuests(framework: Structure, guest: File, count: string): Promise<File> {
+  const body = new FormData();
+  body.append("framework", new Blob([JSON.stringify(framework)]), "framework.json");
+  body.append("guest", guest);
+  body.append("count", count);
+  const response = await fetch("/api/structure/guests", { method: "POST", body });
+  if (!response.ok) await readJson(response);
+  return new File([await response.blob()], (framework.source_name ?? "framework.rst").replace(/\.[^.]+$/, "") + "-loaded.rst");
+}
+
 export async function importAmber(topology: File, coordinates: File): Promise<{
   analysis: StructureAnalysis;
   setup_files: SetupFile[];

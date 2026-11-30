@@ -112,3 +112,15 @@ Restart PQSetup after installing it.
 
 The result is geometry only: no force field is assigned, and attached
 setup files are cleared. Check the cell and model before running.
+
+Load guest molecules
+--------------------
+
+With PQAnalysis installed, load an orthorhombic periodic CIF or PQ restart
+without attached setup files. In **Import → Load guests**, choose a single
+molecule in XYZ format, enter the number of copies, and select **Preview
+geometry**. If placement fails, try fewer guests or a larger supercell.
+
+Placement provides starting coordinates only. It does not identify
+accessible pores, assign a force field, or calculate adsorption at a
+given pressure. Parameterize the combined structure before running it.
