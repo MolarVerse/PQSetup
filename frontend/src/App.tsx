@@ -44,6 +44,8 @@ import {
   analyzeFile,
   prepareCrystal,
   importAmber,
+  prepareProtein,
+  type AmberImportResult,
   submitProject,
   getBootstrap,
   perturbFile,
@@ -321,7 +323,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpPage, setHelpPage] = useState<HelpPage | null>(null);
   const [modal, setModal] = useState<
-    "structure" | "input" | "calculator" | "run" | "new-setup" | "crystal" | "import" | "amber" | null
+    "structure" | "input" | "calculator" | "run" | "new-setup" | "crystal" | "import" | "amber" | "protein" | null
   >(null);
   const [crystalFile, setCrystalFile] = useState<File | null>(null);
   const [crystalRepeats, setCrystalRepeats] = useState(["1", "1", "1"]);
@@ -343,6 +345,10 @@ export default function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [amberTopology, setAmberTopology] = useState<File | null>(null);
   const [amberCoordinates, setAmberCoordinates] = useState<File | null>(null);
+  const [proteinFile, setProteinFile] = useState<File | null>(null);
+  const [proteinPadding, setProteinPadding] = useState("1");
+  const [proteinError, setProteinError] = useState("");
+  const proteinInput = useRef<HTMLInputElement>(null);
   const [amberError, setAmberError] = useState("");
   const amberTopologyInput = useRef<HTMLInputElement>(null);
   const amberCoordinatesInput = useRef<HTMLInputElement>(null);
@@ -1585,6 +1591,55 @@ export default function App() {
     if (files.length > 0) void importFiles(files);
   }
 
+  function applyAmberImport(result: AmberImportResult) {
+    perturbSequence.current += 1;
+    setPerturbing(false);
+    setAnalysis(result.analysis);
+    setOriginalAnalysis(result.analysis);
+    setSourceFile(new File([result.restart], "start.rst"));
+    setBaseStartFile("start.rst");
+    setJitter(false);
+    setPreparation(null);
+    setRestoreNote(null);
+    setSetupFiles(result.setup_files);
+    setSetup((existing) => result.setup_files.reduce<SimulationSetup>(
+      (current, file) => withSetupFileName(current, file.role, file.name),
+      {
+        ...existing,
+        job_type: "mm-md",
+        runner: null,
+        runner_script: null,
+        start_file: "start.rst",
+        mm_force_field: "on",
+        density_g_cm3: null,
+        coulomb_cutoff_angstrom: result.cutoff,
+        guff_file: null,
+        mshake_file: null,
+        dftb_template_file: null,
+        turbomole_define_template_file: null,
+        extra_settings: { ...INITIAL_SETUP.extra_settings, ...result.settings },
+      } satisfies SimulationSetup,
+    ));
+  }
+
+  async function submitProteinPreparation() {
+    if (!proteinFile || uploading) return;
+    const sequence = ++uploadSequence.current;
+    setUploading(true);
+    setProteinError("");
+    try {
+      const result = await prepareProtein(proteinFile, proteinPadding);
+      if (sequence !== uploadSequence.current) return;
+      applyAmberImport(result);
+      setModal("structure");
+      setNotice({ kind: "success", message: `Prepared with ${result.water_molecules} waters · ${result.ions} counterions.` });
+    } catch (error) {
+      if (sequence === uploadSequence.current) setProteinError(formatError(error));
+    } finally {
+      if (sequence === uploadSequence.current) setUploading(false);
+    }
+  }
+
   async function submitAmberImport() {
     if (!amberTopology || !amberCoordinates || uploading) return;
     if (!/\.(prmtop|parm7)$/i.test(amberTopology.name) ||
@@ -1598,34 +1653,7 @@ export default function App() {
     try {
       const result = await importAmber(amberTopology, amberCoordinates);
       if (sequence !== uploadSequence.current) return;
-      perturbSequence.current += 1;
-      setPerturbing(false);
-      setAnalysis(result.analysis);
-      setOriginalAnalysis(result.analysis);
-      setSourceFile(new File([result.restart], "start.rst"));
-      setBaseStartFile("start.rst");
-      setJitter(false);
-      setPreparation(null);
-      setRestoreNote(null);
-      setSetupFiles(result.setup_files);
-      setSetup((existing) => result.setup_files.reduce<SimulationSetup>(
-        (current, file) => withSetupFileName(current, file.role, file.name),
-        {
-          ...existing,
-          job_type: "mm-md",
-          runner: null,
-          runner_script: null,
-          start_file: "start.rst",
-          mm_force_field: "on",
-          density_g_cm3: null,
-          coulomb_cutoff_angstrom: result.cutoff,
-          guff_file: null,
-          mshake_file: null,
-          dftb_template_file: null,
-          turbomole_define_template_file: null,
-          extra_settings: { ...INITIAL_SETUP.extra_settings, ...result.settings },
-        } satisfies SimulationSetup,
-      ));
+      applyAmberImport(result);
       setModal(null);
       setNotice({ kind: "success", message: "AMBER system imported." });
     } catch (error) {
@@ -3404,6 +3432,14 @@ export default function App() {
               setModal("amber");
             }}><Upload size={14} aria-hidden="true" /> AMBER system</button>
           )}
+          {bootstrap?.can_prepare_protein && (
+            <button type="button" className="structure-replace crystal-picker" onClick={() => {
+              setProteinFile(null);
+              setProteinPadding("1");
+              setProteinError("");
+              setModal("protein");
+            }}><Upload size={14} aria-hidden="true" /> Protein in water (.pdb)</button>
+          )}
         </div>
       </Modal>
       <Modal open={modal === "amber"} title="Import AMBER" onClose={() => {
@@ -3447,6 +3483,46 @@ export default function App() {
             <button type="button" disabled={uploading} onClick={() => setModal(null)}>Cancel</button>
             <button type="submit" disabled={!amberTopology || !amberCoordinates || uploading}>
               {uploading ? "Importing…" : "Import AMBER"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+      <Modal open={modal === "protein"} title="Protein in water" subtitle="ff14SB / TIP3P" onClose={() => {
+        if (!uploading) setModal(null);
+      }}>
+        <form className="crystal-form" onSubmit={(event) => {
+          event.preventDefault();
+          void submitProteinPreparation();
+        }}>
+          <input ref={proteinInput} type="file" accept=".pdb" hidden disabled={uploading}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) {
+                setProteinFile(file);
+                setProteinError("");
+              }
+            }} />
+          <Field label="Protein structure (.pdb)" controlId="protein-file"
+            info="Uses the first model. Resolve alternate locations and missing heavy atoms before preparing.">
+            <button id="protein-file" type="button" className="structure-replace crystal-picker"
+              title={proteinFile?.name} disabled={uploading} onClick={() => proteinInput.current?.click()}>
+              <Upload size={14} aria-hidden="true" />
+              <span>{proteinFile?.name ?? "Select PDB"}</span>
+              {proteinFile && <small>Replace</small>}
+            </button>
+          </Field>
+          <Field label="Water padding (nm)" controlId="protein-padding"
+            info="Adds TIP3P water and neutralizing ions, then minimizes the box. No added salt.">
+            <input id="protein-padding" type="number" min="1" max="2" step="0.1" required
+              value={proteinPadding} disabled={uploading} onChange={(event) => setProteinPadding(event.currentTarget.value)} />
+          </Field>
+          {setupFiles.length > 0 && <p className="inline-warning">Preparing replaces the structure and attached files.</p>}
+          {proteinError && <p className="inline-warning" role="alert">{proteinError}</p>}
+          <div className="pq-confirm-actions">
+            <button type="button" disabled={uploading} onClick={() => setModal(null)}>Cancel</button>
+            <button type="submit" disabled={!proteinFile || uploading}>
+              {uploading ? "Preparing…" : "Prepare and preview"}
             </button>
           </div>
         </form>

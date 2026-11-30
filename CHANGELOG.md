@@ -3,6 +3,11 @@
 PQSetup follows [Semantic Versioning](https://semver.org/). This file records
 user-visible changes.
 
+## [Unreleased]
+
+- Prepare a protein PDB in water and preview the resulting classical PQ setup.
+
+
 ## [0.6.0] - 2026-11-27
 
 - Prepare ordered CIF supercells with PQAnalysis and inspect the result in 3D.

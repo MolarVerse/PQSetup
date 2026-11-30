@@ -112,3 +112,19 @@ Restart PQSetup after installing it.
 
 The result is geometry only: no force field is assigned, and attached
 setup files are cleared. Check the cell and model before running.
+
+Prepare a protein in water
+--------------------------
+
+Install the optional dependencies with
+``python -m pip install 'MolarVerse-PQSetup[protein]'`` in Python 3.12 or newer.
+Choose **Import → Protein in water**, select an ordered protein ``.pdb``,
+and set 1–2 nm of water padding. The first PDB model is used. Resolve alternate
+locations and missing heavy atoms before preparing; this is not a PDB repair
+or ligand parameterization tool.
+
+Preparation adds hydrogens at pH 7, TIP3P water, and neutralizing ions
+(no added salt) using ff14SB, then minimizes the box with OpenMM. Success
+replaces the draft structure and method files and opens the 3D preview.
+Check **Review** before packaging: the PQ run uses the imported PQ
+electrostatics settings, not the PME method used during minimization.
