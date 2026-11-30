@@ -11,6 +11,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from hashlib import sha256
 from pathlib import Path
+from threading import Lock
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -30,6 +31,7 @@ from .companions import (
     with_seeded_setup_references,
 )
 from .executable import discover_pq
+from .guests import guests_available, load_guests
 from .input_writer import render_input
 from .managed_run import ManagedRun
 from .mm import (
@@ -53,6 +55,7 @@ from .models import (
     SetupFileReference,
     SetupFileRole,
     SimulationSetup,
+    Structure,
     StructureAnalysis,
 )
 from .pq_validation import PQValidationError, validate_pq_input
@@ -201,6 +204,8 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok", "version": __version__}
 
+    guest_lock = Lock()
+
     @app.get("/api/bootstrap", response_model=Bootstrap)
     def bootstrap() -> Bootstrap:
         return Bootstrap(
@@ -209,6 +214,7 @@ def create_app(
             pq=pq,
             runners=runners,
             presets=list_presets(),
+            can_load_guests=guests_available(),
             can_import_amber=amber_available(),
             watching_run=watch_run is not None,
             can_prepare_crystal=crystal_tools is not None,
@@ -262,6 +268,36 @@ def create_app(
             except (ValueError, AssertionError, IndexError, KeyError) as error:
                 raise HTTPException(400, str(error) or "Invalid CIF geometry.") from error
             return Response(restart.read_bytes(), media_type="text/plain")
+
+    @app.post("/api/structure/guests")
+    async def place_guest_molecules(
+        framework: UploadFile = File(...),
+        guest: UploadFile = File(...),
+        count: int = Form(...),
+    ) -> Response:
+        if not guests_available():
+            raise HTTPException(503, "Guest placement requires PQAnalysis.")
+        if Path(guest.filename or "").suffix.lower() != ".xyz":
+            raise HTTPException(400, "Choose an XYZ guest file.")
+        if not guest_lock.acquire(blocking=False):
+            raise HTTPException(409, "Guest placement is already running.")
+        try:
+            host_bytes = await _read_structure(framework)
+            guest_bytes = await guest.read(32769)
+            if len(guest_bytes) > 32768:
+                raise HTTPException(413, "The XYZ exceeds the upload limit.")
+            with tempfile.TemporaryDirectory() as directory:
+                structure = await run_in_threadpool(
+                    Structure.model_validate_json, host_bytes,
+                )
+                result = await run_in_threadpool(
+                    load_guests, structure, guest_bytes, count, Path(directory),
+                )
+            return Response(result, media_type="text/plain")
+        except (ValueError, AssertionError, KeyError) as error:
+            raise HTTPException(400, str(error) or "Invalid structure.") from error
+        finally:
+            guest_lock.release()
 
     @app.post("/api/structure/amber", response_model=AmberImport)
     async def import_amber_pair(

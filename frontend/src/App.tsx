@@ -43,6 +43,7 @@ import {
 import {
   analyzeFile,
   prepareCrystal,
+  loadGuests,
   importAmber,
   submitProject,
   getBootstrap,
@@ -314,6 +315,11 @@ export default function App() {
   const [runRevision, setRunRevision] = useState(0);
   const [runActive, setRunActive] = useState(false);
   const [jitter, setJitter] = useState(restored?.structure?.jitter ?? false);
+  const currentStructure = analysis?.structure;
+  const guestFramework = structureImported && currentStructure &&
+    /^(cif|pq-restart)$/.test(currentStructure.source_format ?? "") &&
+    currentStructure.periodic.every(Boolean) && !currentStructure.cell_generated
+    ? currentStructure : null;
   const [sigma, setSigma] = useState(restored?.structure?.sigma ?? 0.01);
   const [jitterSeed, setJitterSeed] = useState(
     restored?.structure?.jitterSeed ?? 238917,
@@ -321,8 +327,13 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpPage, setHelpPage] = useState<HelpPage | null>(null);
   const [modal, setModal] = useState<
-    "structure" | "input" | "calculator" | "run" | "new-setup" | "crystal" | "import" | "amber" | null
+    "structure" | "input" | "calculator" | "run" | "new-setup" | "crystal" | "import" | "amber" | "guests" | null
   >(null);
+  const [guestFile, setGuestFile] = useState<File | null>(null);
+  const [guestCount, setGuestCount] = useState("1");
+  const [guestError, setGuestError] = useState("");
+  const [placingGuests, setPlacingGuests] = useState(false);
+  const guestInput = useRef<HTMLInputElement>(null);
   const [crystalFile, setCrystalFile] = useState<File | null>(null);
   const [crystalRepeats, setCrystalRepeats] = useState(["1", "1", "1"]);
   const [crystalBlock, setCrystalBlock] = useState("");
@@ -3396,6 +3407,15 @@ export default function App() {
               setModal("crystal");
             }}><Boxes size={14} aria-hidden="true" /> Prepare crystal (.cif)</button>
           )}
+          {bootstrap?.can_load_guests && guestFramework &&
+            !jitter && !setupFiles.length && (
+            <button type="button" className="structure-replace crystal-picker" onClick={() => {
+              setGuestFile(null);
+              setGuestCount("1");
+              setGuestError("");
+              setModal("guests");
+            }}><Boxes size={14} aria-hidden="true" /> Load guests (.xyz)</button>
+          )}
           {bootstrap?.can_import_amber && (
             <button type="button" className="structure-replace crystal-picker" onClick={() => {
               setAmberTopology(null);
@@ -3405,6 +3425,61 @@ export default function App() {
             }}><Upload size={14} aria-hidden="true" /> AMBER system</button>
           )}
         </div>
+      </Modal>
+      <Modal open={modal === "guests"} title="Load guests" onClose={() => {
+        if (!placingGuests) setModal(null);
+      }}>
+        <form className="crystal-form" onSubmit={async (event) => {
+          event.preventDefault();
+          if (!guestFramework || !guestFile || uploading || placingGuests) return;
+          const sequence = uploadSequence.current;
+          setPlacingGuests(true);
+          setGuestError("");
+          try {
+            const restart = await loadGuests(guestFramework, guestFile, guestCount);
+            if (sequence !== uploadSequence.current) return;
+            if (await useFile(restart)) {
+              setSetupFiles([]);
+              setModal("structure");
+            } else {
+              setGuestError("The loaded structure couldn’t be opened.");
+            }
+          } catch (error) {
+            setGuestError(formatError(error));
+          } finally {
+            setPlacingGuests(false);
+          }
+        }}>
+          <input ref={guestInput} type="file" accept=".xyz" hidden disabled={placingGuests}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) {
+                setGuestFile(file);
+                setGuestError("");
+              }
+            }} />
+          <Field label="Guest molecule (.xyz)" controlId="guest-file">
+            <button id="guest-file" type="button" className="structure-replace crystal-picker"
+              disabled={placingGuests} onClick={() => guestInput.current?.click()}>
+              <Upload size={14} aria-hidden="true" />
+              <span>{guestFile?.name ?? "Select XYZ"}</span>
+              {guestFile && <small>Replace</small>}
+            </button>
+          </Field>
+          <Field label="Molecule count" controlId="guest-count">
+            <input id="guest-count" type="number" min="1" max="50" step="1" required
+              value={guestCount} disabled={placingGuests}
+              onChange={(event) => setGuestCount(event.currentTarget.value)} />
+          </Field>
+          {guestError && <p className="inline-warning" role="alert">{guestError}</p>}
+          <div className="pq-confirm-actions">
+            <button type="button" disabled={placingGuests} onClick={() => setModal(null)}>Cancel</button>
+            <button type="submit" disabled={!guestFile || placingGuests || uploading}>
+              {placingGuests ? "Placing…" : "Preview geometry"}
+            </button>
+          </div>
+        </form>
       </Modal>
       <Modal open={modal === "amber"} title="Import AMBER" onClose={() => {
         if (!uploading) setModal(null);
