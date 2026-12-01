@@ -34,6 +34,12 @@ jobs:
       - name: Test
         run: python -m pytest
 
+      - name: Check responsive header targets
+        if: runner.os == 'Linux'
+        uses: MolarVerse/PQDesign/.github/actions/check-header@1b295d9f6c7ba09431099515f9dba71faaa969eb
+        with:
+          server: '["python", "-m", "pqsetup", "serve", "--no-browser", "--port", "19361"]'
+
       - name: Build wheel
         if: runner.os == 'Linux'
         run: |
