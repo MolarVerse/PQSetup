@@ -10,6 +10,7 @@ import httpx
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from hashlib import sha256
+from threading import Lock
 from pathlib import Path
 from threading import Lock
 from typing import Literal
@@ -34,6 +35,7 @@ from .executable import discover_pq
 from .guests import guests_available, load_guests
 from .input_writer import render_input
 from .managed_run import ManagedRun
+from .protein import ProteinImport, prepare_protein_import, protein_available
 from .mm import (
     mm_method_label,
     validate_mm_setup_contents,
@@ -204,6 +206,7 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok", "version": __version__}
 
+    protein_lock = Lock()
     guest_lock = Lock()
 
     @app.get("/api/bootstrap", response_model=Bootstrap)
@@ -216,6 +219,7 @@ def create_app(
             presets=list_presets(),
             can_load_guests=guests_available(),
             can_import_amber=amber_available(),
+            can_prepare_protein=protein_available(),
             watching_run=watch_run is not None,
             can_prepare_crystal=crystal_tools is not None,
             can_start_run=managed is not None and pq.supports_validation("portable"),
@@ -316,6 +320,31 @@ def create_app(
                 return await run_in_threadpool(import_amber, topology_file, coordinates_file, root)
             except ValueError as error:
                 raise HTTPException(status_code=400, detail=str(error)) from error
+
+    @app.post("/api/structure/protein", response_model=ProteinImport)
+    async def prepare_protein_structure(
+        file: UploadFile = File(...),
+        padding_nm: float = Form(1.0),
+    ) -> ProteinImport:
+        if Path(file.filename or "").suffix.lower() != ".pdb":
+            raise HTTPException(400, "Choose a PDB file.")
+        if not 1.0 <= padding_nm <= 2.0:
+            raise HTTPException(400, "Water padding must be between 1 and 2 nm.")
+        if not protein_available():
+            raise HTTPException(503, "Protein preparation requires the PQSetup protein extra.")
+        if not protein_lock.acquire(blocking=False):
+            raise HTTPException(409, "Protein preparation is already running.")
+        try:
+            with tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source = root / "source.pdb"
+                source.write_bytes(await _read_structure(file))
+                try:
+                    return await run_in_threadpool(prepare_protein_import, source, root, padding_nm)
+                except (UnicodeDecodeError, ValueError) as error:
+                    raise HTTPException(400, detail=str(error)) from error
+        finally:
+            protein_lock.release()
 
     @app.post(
         "/api/structure/perturb",

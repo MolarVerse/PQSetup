@@ -41,6 +41,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+protein = ["PQAnalysis[ff,protein]>=1.10.0"]
 amber = ["PQAnalysis[ff]>=1.10.0"]
 docs = [
   "furo>=2024.8.6,<2027",

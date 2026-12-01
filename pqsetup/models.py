@@ -317,6 +317,7 @@ class Bootstrap(BaseModel):
     watching_run: bool = False
     can_load_guests: bool = False
     can_import_amber: bool = False
+    can_prepare_protein: bool = False
     can_start_run: bool = False
     can_prepare_crystal: bool = False
 
