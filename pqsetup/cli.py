@@ -77,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=_proxy_hostname,
         help="Allow this exact hostname through a private reverse proxy.",
     )
+    serve.add_argument("--remote", action="store_true", help="Show a private link or SSH instructions instead of opening a browser.")
     serve.add_argument("--no-browser", action="store_true")
     serve.add_argument("--watch-run", type=Path)
     serve.add_argument("--run-directory", type=Path, help="Enable local simulation launch and save runs here.")
@@ -239,6 +240,27 @@ def _serve(args: argparse.Namespace) -> int:
     host = getattr(args, "host", "127.0.0.1")
     port = getattr(args, "port", 8888)
     no_browser = getattr(args, "no_browser", False)
+    remote = getattr(args, "remote", False)
+    proxy_host = getattr(args, "proxy_host", None)
+    if remote:
+        from ._remote import private_route, show_remote
+        from urllib.parse import urlsplit
+
+        try:
+            link = private_route(port)
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 2
+        if link and getattr(args, "run_directory", None):
+            print("For simulation launches, choose a --port without a Serve route and use SSH.", file=sys.stderr)
+            return 2
+        if link:
+            detected = urlsplit(link).hostname
+            if proxy_host and proxy_host != detected:
+                print("--proxy-host does not match the Serve route.", file=sys.stderr)
+                return 2
+            proxy_host = detected
+        no_browser = True
     level = getattr(args, "command_log_level", None) or args.log_level
     terminal.configure_logging(level)
     url = f"http://{host}:{port}"
@@ -258,7 +280,7 @@ def _serve(args: argparse.Namespace) -> int:
                 getattr(args, "command_pq_executable", None) or args.pq_executable
             ),
             logger=terminal.log,
-            proxy_host=getattr(args, "proxy_host", None),
+            proxy_host=proxy_host,
             watch_run=getattr(args, "watch_run", None),
             run_directory=getattr(args, "run_directory", None),
         )
@@ -285,6 +307,8 @@ def _serve(args: argparse.Namespace) -> int:
                     ],
                 )
                 terminal.log.info("Ready at %s", url)
+                if remote:
+                    show_remote(port, link)
                 if not no_browser:
                     threading.Thread(
                         target=_open_browser,
