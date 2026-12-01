@@ -151,6 +151,7 @@ export interface Bootstrap {
   runners: RunnerStatus[];
   presets: Preset[];
   watching_run?: boolean;
+  can_load_guests?: boolean;
   can_import_amber?: boolean;
   can_prepare_protein?: boolean;
   can_start_run?: boolean;

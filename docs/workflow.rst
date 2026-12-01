@@ -128,3 +128,15 @@ Preparation adds hydrogens at pH 7, TIP3P water, and neutralizing ions
 replaces the draft structure and method files and opens the 3D preview.
 Check **Review** before packaging: the PQ run uses the imported PQ
 electrostatics settings, not the PME method used during minimization.
+
+Load guest molecules
+--------------------
+
+With PQAnalysis installed, load an orthorhombic periodic CIF or PQ restart
+without attached setup files. In **Import → Load guests**, choose a single
+molecule in XYZ format, enter the number of copies, and select **Preview
+geometry**. If placement fails, try fewer guests or a larger supercell.
+
+Placement provides starting coordinates only. It does not identify
+accessible pores, assign a force field, or calculate adsorption at a
+given pressure. Parameterize the combined structure before running it.

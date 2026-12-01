@@ -7,6 +7,9 @@ user-visible changes.
 
 - Prepare a protein PDB in water and preview the resulting classical PQ setup.
 
+## [0.7.0] - 2026-11-30
+
+- Place a fixed number of XYZ guest molecules in an orthorhombic framework and preview the geometry.
 
 ## [0.6.0] - 2026-11-27
 
