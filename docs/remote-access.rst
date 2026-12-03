@@ -1,6 +1,9 @@
 Remote access
 =============
 
+Start with ``pqsetup serve --remote`` for a configured private Tailscale Serve link
+or an SSH command to run on your laptop. No network settings are changed. Use SSH for simulation launches.
+
 PQSetup can run beside PQ and its calculators on a server while you use the
 browser on your desktop. Keep the HTTP server on its default loopback address;
 the SSH tunnel provides access without exposing PQSetup to the network.
