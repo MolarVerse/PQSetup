@@ -5,6 +5,8 @@ user-visible changes.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
 - Use `--remote` at web startup for a private link or SSH instructions.
 
 - Prepare a protein PDB in water and preview the resulting classical PQ setup.

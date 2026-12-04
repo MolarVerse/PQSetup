@@ -1,8 +1,20 @@
 Remote access
 =============
 
-Start with ``pqsetup serve --remote`` for a configured private Tailscale Serve link
-or an SSH command to run on your laptop. No network settings are changed. Use SSH for simulation launches.
+On the computer that holds your files, run:
+
+.. code-block:: bash
+
+   pqsetup serve --remote
+
+If the terminal shows a QR code, scan it with a phone on the same tailnet.
+You can also open the printed private link on your laptop. If no private
+route is configured, run the printed SSH command on your laptop instead,
+then open the local address it prints. Leave the app and any SSH tunnel
+running while you work. No network settings are changed.
+
+To start a simulation remotely, use SSH. The private HTTPS link lets you
+open Setup but does not grant permission to launch jobs.
 
 PQSetup can run beside PQ and its calculators on a server while you use the
 browser on your desktop. Keep the HTTP server on its default loopback address;
