@@ -5,6 +5,8 @@ user-visible changes.
 
 ## [Unreleased]
 
+- Show the progress of a run again with PQ 1.2.0 and later: the step of a restart file is found after its `!META_DATA` lines and with `Simulation_Time` behind it.
+
 ## [0.8.0] - 2026-12-04
 
 - Use `--remote` at web startup for a private link or SSH instructions.
