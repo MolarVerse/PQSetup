@@ -32,12 +32,21 @@ def _launcher_log_tail(path: Path) -> str:
 
 
 def _restart_step(path: Path) -> int | None:
+    """The step of a restart file: the number in its ``Step`` line, which can
+    be followed by ``Simulation_Time`` and comes after the ``!META_DATA`` lines
+    that PQ writes first."""
     try:
         with path.open("rb") as restart:
-            marker, step = restart.readline(128).split()
-            return int(step) if marker == b"Step" else None
+            for line in restart:
+                fields = line.split()
+                if not fields or fields[0].startswith((b"!", b"#")):
+                    continue
+                if fields[0] != b"Step" or len(fields) < 2:
+                    return None
+                return int(fields[1])
     except (OSError, ValueError):
-        return None
+        pass
+    return None
 
 
 def _trajectory_ready(path: Path) -> bool:
