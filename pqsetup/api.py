@@ -90,6 +90,9 @@ def _load_crystal_tools():
     return prepare_crystal, write_restart_file
 
 
+PLAN_STRUCTURE_CACHE = 4
+
+
 def create_app(
     *,
     pq_executable: str | None = None,
@@ -380,13 +383,34 @@ def create_app(
     def render(setup: SimulationSetup) -> RenderResult:
         return render_input(setup, external_qm=pq.external_qm)
 
+    plan_structures: dict[str, Structure] = {}
+    plan_structures_lock = Lock()
+
     @app.post("/api/plan/render", response_model=PlanRenderResult)
     def render_plan(request: RunPlanRequest) -> PlanRenderResult:
-        return render_run_plan(
-            request,
+        key = request.structure_key
+        structure = request.structure
+        if structure is not None:
+            key = sha256(structure.model_dump_json().encode()).hexdigest()
+            with plan_structures_lock:
+                plan_structures.pop(key, None)
+                plan_structures[key] = structure
+                while len(plan_structures) > PLAN_STRUCTURE_CACHE:
+                    plan_structures.pop(next(iter(plan_structures)))
+        elif key is not None:
+            with plan_structures_lock:
+                structure = plan_structures.get(key)
+            if structure is None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="The structure is no longer on the server; send it again.",
+                )
+        result = render_run_plan(
+            request.model_copy(update={"structure": structure, "structure_key": None}),
             pq=pq,
             runners=runners,
         )
+        return result.model_copy(update={"structure_key": key})
 
     def export_archive(request: ExportRequest) -> Response:
         request = _with_seeded_companions(

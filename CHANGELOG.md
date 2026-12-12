@@ -5,6 +5,7 @@ user-visible changes.
 
 ## [Unreleased]
 
+- Editing the run settings over a slow link no longer uploads the whole structure on every change: it is sent once, and later edits send a short key (for 500 atoms with velocities, 115 KB → under 1 KB per edit; about 1 s less at 1 Mbit/s).
 - Requests after a pause of more than 5 seconds no longer wait one extra round trip: the server keeps idle connections open for 75 seconds.
 - The PQSetup web app loads much faster over slow links (mobile, Tailscale): responses are compressed (about 3× less data) and the browser keeps the app's files instead of asking again on every visit.
 

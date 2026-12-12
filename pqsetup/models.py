@@ -281,6 +281,8 @@ class RunPlanRequest(BaseModel):
         default_factory=list,
         max_length=6,
     )
+    # Stands in for a structure the server already has, so edits stay small.
+    structure_key: str | None = Field(default=None, max_length=64)
 
 
 class PlannedInput(BaseModel):
@@ -306,6 +308,7 @@ class PlanRenderResult(BaseModel):
     # The setup the inputs were written from (e.g. with the recommended
     # script filled in), so a manifest can describe the files it ships with.
     setup: SimulationSetup | None = None
+    structure_key: str | None = None
 
 
 class Bootstrap(BaseModel):

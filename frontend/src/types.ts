@@ -246,4 +246,5 @@ export interface PlanRenderResult {
   files: PlannedInput[];
   diagnostics: Diagnostic[];
   valid: boolean;
+  structure_key?: string | null;
 }
