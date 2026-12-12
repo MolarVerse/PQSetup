@@ -632,3 +632,20 @@ def test_crystal_availability_matches_endpoint(monkeypatch, available) -> None:
     assert response.status_code == (200 if available else 503)
     if available:
         assert response.text == "restart"
+
+
+def test_serve_keeps_idle_connections_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    import uvicorn
+
+    from pqsetup import cli
+
+    servers = []
+    monkeypatch.setattr(
+        uvicorn.Server,
+        "run",
+        lambda server, *args, **kwargs: servers.append(server),
+    )
+
+    cli.main(["serve", "--no-browser", "--port", "18999"])
+
+    assert servers[0].config.timeout_keep_alive == cli.KEEP_ALIVE_SECONDS
