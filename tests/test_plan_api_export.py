@@ -495,3 +495,37 @@ def test_manifest_records_what_folder_import_restores(monkeypatch) -> None:
     assert manifest["structure"]["atom_count"] > 0
     assert isinstance(manifest["structure"]["cell_generated"], bool)
     assert manifest["method"]["label"].startswith("ASE · xTB")
+
+
+def test_plan_api_reuses_a_known_structure_by_key(monkeypatch) -> None:
+    client = _client(monkeypatch)
+    payload = _project_payload()
+    request = {
+        "setup": payload["setup"],
+        "equilibration": payload["equilibration"],
+        "sampling_run_count": payload["sampling_run_count"],
+    }
+
+    full = client.post(
+        "/api/plan/render", json={**request, "structure": payload["structure"]}
+    ).json()
+    key = full.pop("structure_key")
+    by_key = client.post(
+        "/api/plan/render", json={**request, "structure_key": key}
+    ).json()
+
+    assert len(key) == 64
+    assert by_key.pop("structure_key") == key
+    assert by_key == full
+
+
+def test_plan_api_asks_again_for_an_unknown_structure_key(monkeypatch) -> None:
+    client = _client(monkeypatch)
+    payload = _project_payload()
+
+    response = client.post(
+        "/api/plan/render",
+        json={"setup": payload["setup"], "structure_key": "0" * 64},
+    )
+
+    assert response.status_code == 409

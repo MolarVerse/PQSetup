@@ -126,6 +126,9 @@ export async function perturbFile(
   );
 }
 
+// The server keeps recent structures, so later edits send only their key.
+const structureKeys = new WeakMap<Structure, string>();
+
 export async function renderPlan(
   setup: SimulationSetup,
   equilibration: EquilibrationStage | null,
@@ -133,8 +136,8 @@ export async function renderPlan(
   setupFiles: SetupFileReference[],
   structure: Structure,
 ): Promise<PlanRenderResult> {
-  return readJson(
-    await fetch("/api/plan/render", {
+  const send = (withStructure: boolean) =>
+    fetch("/api/plan/render", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -142,10 +145,19 @@ export async function renderPlan(
         equilibration,
         sampling_run_count: samplingRunCount,
         setup_files: setupFiles,
-        structure,
+        ...(withStructure
+          ? { structure }
+          : { structure_key: structureKeys.get(structure) }),
       }),
-    }),
-  );
+    });
+  let response = await send(!structureKeys.has(structure));
+  if (response.status === 409) {
+    structureKeys.delete(structure);
+    response = await send(true);
+  }
+  const result = await readJson<PlanRenderResult>(response);
+  if (result.structure_key) structureKeys.set(structure, result.structure_key);
+  return result;
 }
 
 export async function submitProject(
