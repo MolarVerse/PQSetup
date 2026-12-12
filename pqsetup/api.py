@@ -23,6 +23,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .amber import AmberImport, amber_available, import_amber
+from .delivery import FastDelivery
 from .companions import (
     SEEDABLE_ROLES,
     discover_slakos_3ob,
@@ -123,6 +124,7 @@ def create_app(
         openapi_url=None,
     )
     trusted_hosts = [*_TRUSTED_HOSTS, proxy_host] if proxy_host else _TRUSTED_HOSTS
+    app.add_middleware(FastDelivery)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=trusted_hosts, www_redirect=False
     )

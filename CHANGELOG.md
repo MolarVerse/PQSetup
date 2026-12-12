@@ -5,6 +5,8 @@ user-visible changes.
 
 ## [Unreleased]
 
+- The PQSetup web app loads much faster over slow links (mobile, Tailscale): responses are compressed (about 3× less data) and the browser keeps the app's files instead of asking again on every visit.
+
 ## [0.9.0] - 2026-12-06
 
 - Show the progress of a run again with PQ 1.2.0 and later: the step of a restart file is found after its `!META_DATA` lines and with `Simulation_Time` behind it.
