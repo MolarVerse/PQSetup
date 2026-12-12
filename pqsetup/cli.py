@@ -19,6 +19,9 @@ from .models import DoctorReport
 from .pq_validation import PQValidationError, validate_pq_input
 from .runners import apply_pq_capabilities, detect_runners
 
+# Phones over a VPN pause often; reconnecting costs a full round trip.
+KEEP_ALIVE_SECONDS = 75
+
 
 def _port(value: str) -> int:
     try:
@@ -328,6 +331,7 @@ def _serve(args: argparse.Namespace) -> int:
             port=port,
             log_config=None,
             access_log=level == "debug",
+            timeout_keep_alive=KEEP_ALIVE_SECONDS,
         )
         # Uvicorn owns these named loggers. Forward its warnings and errors
         # through our handler; normal lifecycle events already have app logs.
