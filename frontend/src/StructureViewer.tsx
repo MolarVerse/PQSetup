@@ -172,6 +172,9 @@ const CELL_EDGES: [number, number][] = [
   [6, 7],
 ];
 
+const VIEW_ATOM_LIMIT = 1200;
+const DRAG_ATOM_LIMIT = 300;
+
 export default function StructureViewer({
   analysis,
   importNonce = 0,
@@ -196,6 +199,11 @@ export default function StructureViewer({
   const drag = useRef<{ x: number; y: number; rx: number; ry: number } | null>(
     null,
   );
+  const pendingRotation = useRef<[number, number] | null>(null);
+  const rotationFrame = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (rotationFrame.current !== null) cancelAnimationFrame(rotationFrame.current);
+  }, []);
   const heightDrag = useRef<{ startY: number; startHeight: number } | null>(
     null,
   );
@@ -272,7 +280,9 @@ export default function StructureViewer({
       };
     }
     const allAtoms = analysis.structure.atoms;
-    const stride = Math.max(1, Math.ceil(allAtoms.length / 1200));
+    // Fewer atoms while dragging keeps rotation smooth on phones.
+    const limit = optimizing ? DRAG_ATOM_LIMIT : VIEW_ATOM_LIMIT;
+    const stride = Math.max(1, Math.ceil(allAtoms.length / limit));
     const atoms = allAtoms
       .map((atom, index) => ({ atom, index }))
       .filter((_, index) => index % stride === 0);
@@ -377,9 +387,9 @@ export default function StructureViewer({
       bonds,
       positionMap,
       cell: projectedCell,
-      sampled: stride > 1,
+      sampled: allAtoms.length > VIEW_ATOM_LIMIT,
     };
-  }, [showViewer, analysis, displayCell, fitTarget, rotation, zoom]);
+  }, [showViewer, analysis, displayCell, fitTarget, rotation, zoom, optimizing]);
 
   const collisionAtoms = useMemo(
     () =>
@@ -455,11 +465,18 @@ export default function StructureViewer({
   }
 
   function onPointerMove(event: ReactPointerEvent<SVGSVGElement>) {
-    if (!drag.current) return;
-    setRotation([
-      drag.current.rx + (event.clientY - drag.current.y) * 0.008,
-      drag.current.ry + (event.clientX - drag.current.x) * 0.008,
-    ]);
+    const start = drag.current;
+    if (!start) return;
+    pendingRotation.current = [
+      start.rx + (event.clientY - start.y) * 0.008,
+      start.ry + (event.clientX - start.x) * 0.008,
+    ];
+    // At most one redraw per screen frame, however fast the pointer reports.
+    if (rotationFrame.current !== null) return;
+    rotationFrame.current = requestAnimationFrame(() => {
+      rotationFrame.current = null;
+      if (pendingRotation.current) setRotation(pendingRotation.current);
+    });
   }
 
   function onPointerUp(event: ReactPointerEvent<SVGSVGElement>) {
@@ -579,11 +596,12 @@ export default function StructureViewer({
               />
             );
           })}
-          {scene.atoms.map(({ atom, index, x, y, z, baseRadius }) => {
+          {scene.atoms.map(({ atom, index, x, y, z, baseRadius }, slot) => {
             const depth = Math.max(0.72, Math.min(1.22, 1 + z * 0.012));
             const radius = baseRadius * depth;
+            // Keyed by depth slot: rotating updates attributes instead of moving nodes.
             return (
-              <g key={`atom-${index}`}>
+              <g key={`slot-${slot}`}>
                 {collisionAtoms.has(index) && (
                   <circle
                     cx={x}
