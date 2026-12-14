@@ -1,5 +1,6 @@
 """Adapter for prepared AMBER systems."""
 
+from functools import cache
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -25,6 +26,7 @@ class AmberImport(BaseModel):
     settings: dict[str, str | float]
 
 
+@cache
 def amber_available() -> bool:
     try:
         from parmed.amber import AmberParm, Rst7

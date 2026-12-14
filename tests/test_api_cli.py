@@ -649,3 +649,90 @@ def test_serve_keeps_idle_connections_open(monkeypatch: pytest.MonkeyPatch) -> N
     cli.main(["serve", "--no-browser", "--port", "18999"])
 
     assert servers[0].config.timeout_keep_alive == cli.KEEP_ALIVE_SECONDS
+
+
+def test_health_reports_pq_status_and_watch_flag(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(
+        pqsetup.api,
+        "discover_pq",
+        lambda _: PQStatus(
+            found=True,
+            executable="/tools/PQ",
+            version=TARGET_PQ_RELEASE,
+            detail="Ready.",
+            validation_available=True,
+            validation_scopes=["portable"],
+        ),
+    )
+
+    payload = TestClient(create_app(watch_run=tmp_path)).get("/api/health").json()
+
+    assert payload == {
+        "status": "ok",
+        "version": __version__,
+        "watching_run": True,
+        "pq": {
+            "found": True,
+            "version": TARGET_PQ_RELEASE,
+            "validation_available": True,
+            "capabilities_issue": None,
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    "check",
+    [
+        pqsetup.api.guests_available,
+        pqsetup.api.amber_available,
+        pqsetup.api.protein_available,
+    ],
+)
+def test_optional_availability_checks_are_cached(monkeypatch, check) -> None:
+    import builtins
+
+    check.cache_clear()
+    real_import = builtins.__import__
+    imports = 0
+
+    def counting_import(name, *args, **kwargs):
+        nonlocal imports
+        imports += 1
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", counting_import)
+    first = check()
+    after_first = imports
+    second = check()
+
+    assert isinstance(first, bool)
+    assert second is first
+    assert after_first >= 1
+    assert imports == after_first
+
+
+def test_bootstrap_caches_optional_checks_across_requests(monkeypatch) -> None:
+    calls = {"guests": 0, "amber": 0, "protein": 0}
+
+    def count(key: str, value: bool):
+        def check() -> bool:
+            calls[key] += 1
+            return value
+
+        return check
+
+    monkeypatch.setattr(pqsetup.api, "guests_available", count("guests", True))
+    monkeypatch.setattr(pqsetup.api, "amber_available", count("amber", False))
+    monkeypatch.setattr(pqsetup.api, "protein_available", count("protein", False))
+
+    client = TestClient(create_app())
+    first = client.get("/api/bootstrap").json()
+    second = client.get("/api/bootstrap").json()
+
+    assert calls == {"guests": 1, "amber": 1, "protein": 1}
+    assert first["can_load_guests"] is True
+    assert first["can_import_amber"] is False
+    assert first["can_prepare_protein"] is False
+    assert second["can_load_guests"] is True
+    assert second["can_import_amber"] is False
+    assert second["can_prepare_protein"] is False

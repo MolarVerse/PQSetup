@@ -1,5 +1,6 @@
 """Fixed-count guest placement for orthorhombic periodic structures."""
 
+from functools import cache
 from io import StringIO
 from pathlib import Path
 
@@ -13,6 +14,7 @@ MAX_GUESTS = 50
 MIN_SEPARATION = 1.5
 
 
+@cache
 def guests_available() -> bool:
     try:
         from PQAnalysis.atomic_system import AtomicSystem

@@ -144,6 +144,9 @@ def create_app(
     app.state.pq = pq
     app.state.runners = runners
     crystal_tools = _load_crystal_tools()
+    can_load_guests = guests_available()
+    can_import_amber = amber_available()
+    can_prepare_protein = protein_available()
 
     @app.middleware("http")
     async def log_request(
@@ -208,8 +211,18 @@ def create_app(
             )
 
     @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok", "version": __version__}
+    def health() -> dict[str, object]:
+        return {
+            "status": "ok",
+            "version": __version__,
+            "watching_run": watch_run is not None,
+            "pq": {
+                "found": pq.found,
+                "version": pq.version,
+                "validation_available": pq.validation_available,
+                "capabilities_issue": pq.capabilities_issue,
+            },
+        }
 
     protein_lock = Lock()
     guest_lock = Lock()
@@ -222,9 +235,9 @@ def create_app(
             pq=pq,
             runners=runners,
             presets=list_presets(),
-            can_load_guests=guests_available(),
-            can_import_amber=amber_available(),
-            can_prepare_protein=protein_available(),
+            can_load_guests=can_load_guests,
+            can_import_amber=can_import_amber,
+            can_prepare_protein=can_prepare_protein,
             watching_run=watch_run is not None,
             can_prepare_crystal=crystal_tools is not None,
             can_start_run=managed is not None and pq.supports_validation("portable"),
@@ -284,7 +297,7 @@ def create_app(
         guest: UploadFile = File(...),
         count: int = Form(...),
     ) -> Response:
-        if not guests_available():
+        if not can_load_guests:
             raise HTTPException(503, "Guest placement requires PQAnalysis.")
         if Path(guest.filename or "").suffix.lower() != ".xyz":
             raise HTTPException(400, "Choose an XYZ guest file.")
@@ -313,7 +326,7 @@ def create_app(
         topology: UploadFile = File(...),
         coordinates: UploadFile = File(...),
     ) -> AmberImport:
-        if not amber_available():
+        if not can_import_amber:
             raise HTTPException(status_code=503, detail="AMBER import requires the PQSetup amber extra.")
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -335,7 +348,7 @@ def create_app(
             raise HTTPException(400, "Choose a PDB file.")
         if not 1.0 <= padding_nm <= 2.0:
             raise HTTPException(400, "Water padding must be between 1 and 2 nm.")
-        if not protein_available():
+        if not can_prepare_protein:
             raise HTTPException(503, "Protein preparation requires the PQSetup protein extra.")
         if not protein_lock.acquire(blocking=False):
             raise HTTPException(409, "Protein preparation is already running.")
