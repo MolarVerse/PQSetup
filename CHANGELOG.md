@@ -5,6 +5,7 @@ user-visible changes.
 
 ## [Unreleased]
 
+- Rotating small structures in the 3D preview is smoother on phones: bonds and centering are computed once, not on every drag step (249 atoms: 29 → 20 ms per step on a phone-speed CPU).
 - PQSetup shows its first run plan one round trip sooner: it waits for the detected calculator and renders the plan once, instead of twice in a row.
 - Rotating the 3D structure preview is smooth on phones with large structures: while you drag, it draws at most 300 atoms and shows all of them again when you let go (3000 atoms: 63 → 20 ms per step on a phone-speed CPU).
 - Editing the run settings over a slow link no longer uploads the whole structure on every change: it is sent once, and later edits send a short key (for 500 atoms with velocities, 115 KB → under 1 KB per edit; about 1 s less at 1 Mbit/s).
