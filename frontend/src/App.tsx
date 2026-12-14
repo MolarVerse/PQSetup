@@ -310,7 +310,7 @@ export default function App() {
   const [selectedFileKey, setSelectedFileKey] = useState<string | null>(null);
   const [showInputHeader, setShowInputHeader] = useState(false);
   const [showMoreBlockers, setShowMoreBlockers] = useState(false);
-  const [rendering, setRendering] = useState(false);
+  const [rendering, setRendering] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [perturbing, setPerturbing] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -535,9 +535,15 @@ export default function App() {
     };
   }, []);
 
+  // The bootstrap may switch the calculator; rendering before it arrives costs a wasted round trip.
+  const bootstrapSettled = bootstrap !== null || bootstrapError !== null;
+  const firstRender = useRef(true);
   useEffect(() => {
+    if (!bootstrapSettled) return;
     const sequence = ++renderSequence.current;
     setRendering(true);
+    const delay = firstRender.current ? 0 : 120;
+    firstRender.current = false;
     const timeout = window.setTimeout(() => {
       renderPlan(
         effective,
@@ -582,9 +588,10 @@ export default function App() {
         .finally(() => {
           if (sequence === renderSequence.current) setRendering(false);
         });
-    }, 120);
+    }, delay);
     return () => window.clearTimeout(timeout);
   }, [
+    bootstrapSettled,
     analysis.structure,
     effective,
     equilibration,
