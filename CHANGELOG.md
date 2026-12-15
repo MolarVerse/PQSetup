@@ -5,11 +5,10 @@ user-visible changes.
 
 ## [Unreleased]
 
-- New blue-gray dark theme, shared by all PQ apps. Selected buttons are soft gray in light mode.
-
-- Dark mode: selected buttons use near-white text on the highlight.
+## [0.11.0] - 2026-12-15
 
 - Dark mode: PQSetup follows your system setting, and the header button picks System, Light or Dark. The 3D preview switches too.
+- The theme is a calm blue-gray shared by all PQ apps. Selected buttons have clear near-white text in dark mode and are soft gray in light mode.
 
 ## [0.10.0] - 2026-12-15
 
