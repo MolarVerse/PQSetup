@@ -12,28 +12,28 @@
 }
 
 :root[data-theme="dark"] {
-  --viewer-cell: #7f9696;
-  --viewer-cell-generated: #5fa3b3;
-  --viewer-bond: #8a9594;
-  --viewer-atom-edge: rgb(0 0 0 / 50%);
-  --viewer-atom-light-edge: #a8b2b0;
-  --viewer-axis-x: #fa4d56;
+  --viewer-cell: #8a97a3;
+  --viewer-cell-generated: #6fa8c4;
+  --viewer-bond: #8e99a3;
+  --viewer-atom-edge: rgb(5 7 9 / 55%);
+  --viewer-atom-light-edge: #c9d6e2;
+  --viewer-axis-x: #ff7279;
   --viewer-axis-y: #42be65;
-  --viewer-axis-z: #4589ff;
-  --viewer-label: #a8a8a8;
+  --viewer-axis-z: #5b9bff;
+  --viewer-label: #98a2ad;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --viewer-cell: #7f9696;
-    --viewer-cell-generated: #5fa3b3;
-    --viewer-bond: #8a9594;
-    --viewer-atom-edge: rgb(0 0 0 / 50%);
-    --viewer-atom-light-edge: #a8b2b0;
-    --viewer-axis-x: #fa4d56;
+    --viewer-cell: #8a97a3;
+    --viewer-cell-generated: #6fa8c4;
+    --viewer-bond: #8e99a3;
+    --viewer-atom-edge: rgb(5 7 9 / 55%);
+    --viewer-atom-light-edge: #c9d6e2;
+    --viewer-axis-x: #ff7279;
     --viewer-axis-y: #42be65;
-    --viewer-axis-z: #4589ff;
-    --viewer-label: #a8a8a8;
+    --viewer-axis-z: #5b9bff;
+    --viewer-label: #98a2ad;
   }
 }
 
@@ -286,9 +286,10 @@ kbd {
 }
 
 .input-tab-list > [role="tab"].selected {
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: inset 0 2px 0 var(--accent);
+  color: var(--on-selected);
+  background: var(--selected);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  font-weight: 600;
 }
 
 .input-tab-list > [role="tab"]:focus-visible {
@@ -519,11 +520,13 @@ kbd {
   background: var(--surface-subtle);
 }
 
-/* Carbon content switcher: selected segment is a dark fill. */
+/* Content switcher: selected segment is a neutral fill with an accent edge. */
 
 .interaction-model-options > label.selected {
   color: var(--on-selected);
   background: var(--selected);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  font-weight: 600;
 }
 
 .interaction-model-options > label.selected small {
@@ -870,6 +873,8 @@ kbd {
 .ensemble-fieldset > div > button.selected {
   color: var(--on-selected);
   background: var(--selected);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  font-weight: 600;
 }
 
 .ensemble-fieldset > div > button:focus-visible {
@@ -1040,9 +1045,10 @@ kbd {
 }
 
 .structure-replace.selected {
-  border-color: var(--selected);
   color: var(--on-selected);
   background: var(--selected);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  font-weight: 600;
 }
 
 .structure-replace + .structure-replace {
@@ -1631,7 +1637,7 @@ kbd {
   gap: 24px;
   padding: 0 14px;
   border: 0;
-  color: var(--on-selected);
+  color: var(--on-accent);
   background: var(--accent);
   cursor: pointer;
   font-size: 0.93rem;
@@ -2044,8 +2050,9 @@ kbd {
 }
 
 .view-controls button[aria-pressed="true"] {
-  color: var(--on-accent-soft);
-  background: var(--surface-blue);
+  color: var(--on-selected);
+  background: var(--selected);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .viewer-heading-actions {
