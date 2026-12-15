@@ -14,7 +14,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import ChemicalFormula from "./ChemicalFormula";
-import type { Atom, StructureAnalysis } from "./types";
+import type { Atom, Structure, StructureAnalysis } from "./types";
 
 const SHOW_STRUCTURE_KEY = "pqsetup.showStructure";
 const VIEWER_HEIGHT_KEY = "pqsetup.viewerHeight";
@@ -69,9 +69,9 @@ interface StructureViewerProps {
   chromeless?: boolean;
 }
 
-type Point3 = [number, number, number];
+export type Point3 = [number, number, number];
 type ViewPreset = "free" | "xy" | "xz" | "yz";
-type FitTarget = "atoms" | "cell";
+export type FitTarget = "atoms" | "cell";
 
 const ATOM_RADIUS_MIN = 3;
 // viewBox units; small molecules fill the stage, so a tighter cap left
@@ -104,15 +104,31 @@ const ELEMENT_RADII: Record<string, number> = {
   Zn: 1.22,
 };
 
-function rotate(point: Point3, rotationX: number, rotationY: number): Point3 {
+interface RotationTrig {
+  cosX: number;
+  sinX: number;
+  cosY: number;
+  sinY: number;
+}
+
+function rotationTrig(rotationX: number, rotationY: number): RotationTrig {
+  return {
+    cosX: Math.cos(rotationX),
+    sinX: Math.sin(rotationX),
+    cosY: Math.cos(rotationY),
+    sinY: Math.sin(rotationY),
+  };
+}
+
+function rotatePoint(point: Point3, trig: RotationTrig): Point3 {
   const [x, y, z] = point;
-  const cosY = Math.cos(rotationY);
-  const sinY = Math.sin(rotationY);
-  const x1 = x * cosY + z * sinY;
-  const z1 = -x * sinY + z * cosY;
-  const cosX = Math.cos(rotationX);
-  const sinX = Math.sin(rotationX);
-  return [x1, y * cosX - z1 * sinX, y * sinX + z1 * cosX];
+  const x1 = x * trig.cosY + z * trig.sinY;
+  const z1 = -x * trig.sinY + z * trig.cosY;
+  return [
+    x1,
+    y * trig.cosX - z1 * trig.sinX,
+    y * trig.sinX + z1 * trig.cosX,
+  ];
 }
 
 /**
@@ -122,11 +138,12 @@ function rotate(point: Point3, rotationX: number, rotationY: number): Point3 {
  */
 function axisTriad(rotation: [number, number]) {
   const length = 28;
+  const trig = rotationTrig(rotation[0], rotation[1]);
   return (["x", "y", "z"] as const)
     .map((name, index) => {
       const unit: Point3 = [0, 0, 0];
       unit[index] = 1;
-      const [x, y, z] = rotate(unit, rotation[0], rotation[1]);
+      const [x, y, z] = rotatePoint(unit, trig);
       return { name, x: x * length, y: -y * length, z, front: z >= 0 };
     })
     .sort((left, right) => left.z - right.z);
@@ -174,6 +191,192 @@ const CELL_EDGES: [number, number][] = [
 
 const VIEW_ATOM_LIMIT = 1200;
 const DRAG_ATOM_LIMIT = 300;
+
+export interface Bond {
+  left: number;
+  right: number;
+}
+
+export interface GeometryAtom {
+  atom: Atom;
+  index: number;
+  position: Point3;
+  elementRadius: number;
+}
+
+export interface SceneGeometry {
+  atoms: GeometryAtom[];
+  corners: Point3[];
+  fitRadius: number;
+  maxElementRadius: number;
+  sampled: boolean;
+}
+
+export interface ProjectedAtom {
+  atom: Atom;
+  index: number;
+  x: number;
+  y: number;
+  z: number;
+  baseRadius: number;
+}
+
+export interface ProjectedScene {
+  atoms: ProjectedAtom[];
+  positionMap: Map<number, ProjectedAtom>;
+  cell: { x: number; y: number; z: number }[];
+}
+
+const EMPTY_BONDS: Bond[] = [];
+const EMPTY_SCENE: ProjectedScene = {
+  atoms: [],
+  positionMap: new Map(),
+  cell: [],
+};
+
+export function computeBonds(atoms: Atom[]): Bond[] {
+  const bonds: Bond[] = [];
+  if (atoms.length <= 280) {
+    for (let i = 0; i < atoms.length; i += 1) {
+      for (let j = i + 1; j < atoms.length; j += 1) {
+        const cutoff =
+          1.2 *
+          ((ELEMENT_RADII[atoms[i].symbol] ?? 0.8) +
+            (ELEMENT_RADII[atoms[j].symbol] ?? 0.8));
+        const separation = distance(atoms[i], atoms[j]);
+        if (separation > 0.2 && separation <= cutoff) {
+          bonds.push({ left: i, right: j });
+        }
+      }
+    }
+  }
+  return bonds;
+}
+
+export function buildSceneGeometry(
+  structure: Structure,
+  displayCell: boolean,
+  fitTarget: FitTarget,
+  optimizing: boolean,
+): SceneGeometry {
+  const allAtoms = structure.atoms;
+  // Fewer atoms while dragging keeps rotation smooth on phones.
+  const limit = optimizing ? DRAG_ATOM_LIMIT : VIEW_ATOM_LIMIT;
+  const stride = Math.max(1, Math.ceil(allAtoms.length / limit));
+  const sampledAtoms: { atom: Atom; index: number }[] = [];
+  for (let index = 0; index < allAtoms.length; index += stride) {
+    sampledAtoms.push({ atom: allAtoms[index], index });
+  }
+  const corners =
+    displayCell && structure.cell ? cellCorners(structure.cell) : [];
+  let center: Point3 = [0, 0, 0];
+  if (
+    !(fitTarget === "cell" && displayCell && structure.cell) &&
+    sampledAtoms.length > 0
+  ) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const { atom } of sampledAtoms) {
+      const [x, y, z] = atom.position;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    center = [(minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2];
+  }
+  let maxElementRadius = 0;
+  let atomExtent = 0.01;
+  const atoms: GeometryAtom[] = sampledAtoms.map(({ atom, index }) => {
+    const position: Point3 = [
+      atom.position[0] - center[0],
+      atom.position[1] - center[1],
+      atom.position[2] - center[2],
+    ];
+    const extent = Math.hypot(position[0], position[1], position[2]);
+    if (extent > atomExtent) atomExtent = extent;
+    const elementRadius = ELEMENT_RADII[atom.symbol] ?? 0.8;
+    if (elementRadius > maxElementRadius) maxElementRadius = elementRadius;
+    return { atom, index, position, elementRadius };
+  });
+  const centeredCorners: Point3[] = corners.map((point) => [
+    point[0] - center[0],
+    point[1] - center[1],
+    point[2] - center[2],
+  ]);
+  let fitRadius = 1;
+  if (atoms.length > 0) {
+    fitRadius = atomExtent * VIEW_FIT_PADDING;
+    if (fitTarget === "cell" && centeredCorners.length > 0) {
+      const cellExtent = Math.max(
+        ...centeredCorners.map((point) =>
+          Math.hypot(point[0], point[1], point[2]),
+        ),
+      );
+      fitRadius = Math.max(fitRadius, cellExtent * CELL_FIT_FRACTION);
+    }
+  } else if (centeredCorners.length > 0) {
+    fitRadius = Math.max(
+      ...centeredCorners.map((point) =>
+        Math.hypot(point[0], point[1], point[2]),
+      ),
+    );
+  }
+  fitRadius = Math.max(fitRadius, 0.75);
+  return {
+    atoms,
+    corners: centeredCorners,
+    fitRadius,
+    maxElementRadius,
+    sampled: allAtoms.length > VIEW_ATOM_LIMIT,
+  };
+}
+
+export function projectScene(
+  geometry: SceneGeometry,
+  rotation: [number, number],
+  zoom: number,
+): ProjectedScene {
+  const scale = (155 / geometry.fitRadius) * zoom;
+  const maxElementDrawRadius = Math.max(
+    geometry.maxElementRadius * scale,
+    0.001,
+  );
+  const atomDrawScale =
+    maxElementDrawRadius > ATOM_RADIUS_MAX
+      ? ATOM_RADIUS_MAX / maxElementDrawRadius
+      : 1;
+  const trig = rotationTrig(rotation[0], rotation[1]);
+  const project = (point: Point3) => {
+    const rotated = rotatePoint(point, trig);
+    return {
+      x: 300 + rotated[0] * scale,
+      y: 205 - rotated[1] * scale,
+      z: rotated[2],
+    };
+  };
+  const atoms = geometry.atoms
+    .map(({ atom, index, position, elementRadius }) => {
+      const projected = project(position);
+      const baseRadius = elementRadius * scale * atomDrawScale;
+      return {
+        atom,
+        index,
+        ...projected,
+        baseRadius: Math.max(ATOM_RADIUS_MIN, baseRadius),
+      };
+    })
+    .sort((left, right) => left.z - right.z);
+  const cell = geometry.corners.map(project);
+  const positionMap = new Map(atoms.map((atom) => [atom.index, atom]));
+  return { atoms, positionMap, cell };
+}
 
 export default function StructureViewer({
   analysis,
@@ -259,137 +462,31 @@ export default function StructureViewer({
     analysis.structure.cell && (!generatedCell || showGeneratedCell),
   );
 
-  const scene = useMemo(() => {
-    if (!showViewer) {
-      return {
-        atoms: [] as {
-          atom: Atom;
-          index: number;
-          x: number;
-          y: number;
-          z: number;
-          baseRadius: number;
-        }[],
-        bonds: [] as { left: number; right: number }[],
-        positionMap: new Map<
-          number,
-          { x: number; y: number; z: number; baseRadius: number }
-        >(),
-        cell: [] as { x: number; y: number; z: number }[],
-        sampled: false,
-      };
-    }
-    const allAtoms = analysis.structure.atoms;
-    // Fewer atoms while dragging keeps rotation smooth on phones.
-    const limit = optimizing ? DRAG_ATOM_LIMIT : VIEW_ATOM_LIMIT;
-    const stride = Math.max(1, Math.ceil(allAtoms.length / limit));
-    const atoms = allAtoms
-      .map((atom, index) => ({ atom, index }))
-      .filter((_, index) => index % stride === 0);
-    const points: Point3[] = atoms.map(({ atom }) => atom.position);
-    const corners = displayCell && analysis.structure.cell
-      ? cellCorners(analysis.structure.cell as Point3[])
-      : [];
-    const center: Point3 = fitTarget === "cell" && displayCell && analysis.structure.cell
-      ? [0, 0, 0]
-      : points.length
-        ? ([0, 1, 2].map((axis) => {
-            const values = points.map((point) => point[axis]);
-            return (Math.min(...values) + Math.max(...values)) / 2;
-          }) as Point3)
-        : [0, 0, 0];
-    const centeredPoints = points.map(
-      (point) =>
-        point.map((value, axis) => value - center[axis]) as Point3,
-    );
-    const centeredCorners = corners.map(
-      (point) =>
-        point.map((value, axis) => value - center[axis]) as Point3,
-    );
-    let fitRadius = 1;
-    if (centeredPoints.length > 0) {
-      const atomExtent = Math.max(
-        ...centeredPoints.map((point) =>
-          Math.hypot(point[0], point[1], point[2]),
-        ),
-        0.01,
-      );
-      fitRadius = atomExtent * VIEW_FIT_PADDING;
-      if (fitTarget === "cell" && centeredCorners.length > 0) {
-        const cellExtent = Math.max(
-          ...centeredCorners.map((point) =>
-            Math.hypot(point[0], point[1], point[2]),
-          ),
-        );
-        fitRadius = Math.max(fitRadius, cellExtent * CELL_FIT_FRACTION);
-      }
-    } else if (centeredCorners.length > 0) {
-      fitRadius = Math.max(
-        ...centeredCorners.map((point) =>
-          Math.hypot(point[0], point[1], point[2]),
-        ),
-      );
-    }
-    fitRadius = Math.max(fitRadius, 0.75);
-    const scale = (155 / fitRadius) * zoom;
-    const maxElementDrawRadius = Math.max(
-      ...atoms.map(
-        ({ atom }) => (ELEMENT_RADII[atom.symbol] ?? 0.8) * scale,
-      ),
-      0.001,
-    );
-    const atomDrawScale =
-      maxElementDrawRadius > ATOM_RADIUS_MAX
-        ? ATOM_RADIUS_MAX / maxElementDrawRadius
-        : 1;
-    const project = (point: Point3) => {
-      const rotated = rotate(point, rotation[0], rotation[1]);
-      return {
-        x: 300 + rotated[0] * scale,
-        y: 205 - rotated[1] * scale,
-        z: rotated[2],
-      };
-    };
-    const projectedAtoms = atoms
-      .map(({ atom, index }, atomIndex) => {
-        const projected = project(centeredPoints[atomIndex]);
-        const baseRadius =
-          (ELEMENT_RADII[atom.symbol] ?? 0.8) * scale * atomDrawScale;
-        return {
-          atom,
-          index,
-          ...projected,
-          baseRadius: Math.max(ATOM_RADIUS_MIN, baseRadius),
-        };
-      })
-      .sort((left, right) => left.z - right.z);
-    const projectedCell = centeredCorners.map(project);
-    const bonds: { left: number; right: number }[] = [];
-    if (allAtoms.length <= 280) {
-      for (let i = 0; i < allAtoms.length; i += 1) {
-        for (let j = i + 1; j < allAtoms.length; j += 1) {
-          const cutoff =
-            1.2 *
-            ((ELEMENT_RADII[allAtoms[i].symbol] ?? 0.8) +
-              (ELEMENT_RADII[allAtoms[j].symbol] ?? 0.8));
-          const separation = distance(allAtoms[i], allAtoms[j]);
-          if (separation > 0.2 && separation <= cutoff) {
-            bonds.push({ left: i, right: j });
-          }
-        }
-      }
-    }
-    const positionMap = new Map(
-      projectedAtoms.map((atom) => [atom.index, atom]),
-    );
-    return {
-      atoms: projectedAtoms,
-      bonds,
-      positionMap,
-      cell: projectedCell,
-      sampled: allAtoms.length > VIEW_ATOM_LIMIT,
-    };
-  }, [showViewer, analysis, displayCell, fitTarget, rotation, zoom, optimizing]);
+  const bonds = useMemo(
+    () => (showViewer ? computeBonds(analysis.structure.atoms) : EMPTY_BONDS),
+    [showViewer, analysis.structure],
+  );
+
+  const dragCapActive =
+    optimizing && analysis.structure.atoms.length > DRAG_ATOM_LIMIT;
+
+  const geometry = useMemo(
+    () =>
+      showViewer
+        ? buildSceneGeometry(
+            analysis.structure,
+            displayCell,
+            fitTarget,
+            dragCapActive,
+          )
+        : null,
+    [showViewer, analysis.structure, displayCell, fitTarget, dragCapActive],
+  );
+
+  const scene = useMemo(
+    () => (geometry ? projectScene(geometry, rotation, zoom) : EMPTY_SCENE),
+    [geometry, rotation, zoom],
+  );
 
   const collisionAtoms = useMemo(
     () =>
@@ -566,7 +663,7 @@ export default function StructureViewer({
                 }`}
               />
             ))}
-          {scene.bonds.map(({ left, right }) => {
+          {bonds.map(({ left, right }) => {
             const start = scene.positionMap.get(left);
             const end = scene.positionMap.get(right);
             if (!start || !end) return null;
@@ -638,7 +735,7 @@ export default function StructureViewer({
         >
           <Move3d size={14} aria-hidden="true" />
         </div>
-        {scene.sampled && (
+        {geometry?.sampled && (
           <div className="sample-label">Sampled</div>
         )}
         {generatedCell && showGeneratedCell && (
