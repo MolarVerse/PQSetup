@@ -1,5 +1,6 @@
 """Adapter for the guided protein workflow."""
 
+from functools import cache
 from pathlib import Path
 
 from .amber import AmberImport, amber_available, import_amber
@@ -10,6 +11,7 @@ class ProteinImport(AmberImport):
     ions: int
 
 
+@cache
 def protein_available() -> bool:
     try:
         import openmm  # noqa: F401

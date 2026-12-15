@@ -249,10 +249,29 @@ function thermostatDescription(value: string | null): string {
   );
 }
 
-function isBootstrapHealth(value: unknown): value is Bootstrap {
-  if (!value || typeof value !== "object" || !("pq" in value)) return false;
+interface HealthStatus {
+  status: "ok";
+  watching_run?: boolean;
+  pq: {
+    found: boolean;
+    version?: string | null;
+    validation_available?: boolean;
+    capabilities_issue?: string | null;
+  };
+}
+
+function isHealthStatus(value: unknown): value is HealthStatus {
+  if (!value || typeof value !== "object") return false;
+  if (!("status" in value) || value.status !== "ok" || !("pq" in value)) {
+    return false;
+  }
   const pq = value.pq;
-  return Boolean(pq && typeof pq === "object" && "found" in pq && typeof pq.found === "boolean");
+  return Boolean(
+    pq &&
+      typeof pq === "object" &&
+      "found" in pq &&
+      typeof pq.found === "boolean",
+  );
 }
 
 function isRunProgressHealth(value: unknown): value is { state: string } {
@@ -2007,7 +2026,7 @@ export default function App() {
     }));
   }
 
-  const health = useHealthProbe("/api/bootstrap", isBootstrapHealth);
+  const health = useHealthProbe("/api/health", isHealthStatus);
   const watched = health.data?.watching_run ?? bootstrap?.watching_run ?? false;
   const progressHealth = useHealthProbe(watched ? "/api/run/progress" : null, isRunProgressHealth);
   const pqHealth = health.data?.pq;

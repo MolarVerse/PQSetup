@@ -1,3 +1,4 @@
+import { takeStartupResponse } from "./startupData";
 import type {
   Bootstrap,
   EquilibrationStage,
@@ -56,7 +57,9 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 export async function getBootstrap(): Promise<Bootstrap> {
-  return readJson(await fetch("/api/bootstrap"));
+  const response =
+    (await takeStartupResponse("bootstrap")) ?? (await fetch("/api/bootstrap"));
+  return readJson(response);
 }
 
 export async function analyzeFile(file: File): Promise<StructureAnalysis> {

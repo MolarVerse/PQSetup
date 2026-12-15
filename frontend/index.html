@@ -9,6 +9,13 @@
     />
     <link rel="icon" type="image/png" href="/pq-logo.png" />
     <title>PQSetup</title>
+    <script>
+      (() => {
+        const request = fetch("/api/bootstrap");
+        request.catch(() => undefined);
+        window.__pqsetupStartup = { bootstrap: request };
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
