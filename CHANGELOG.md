@@ -5,14 +5,16 @@ user-visible changes.
 
 ## [Unreleased]
 
-- PQSetup starts sooner: the page fetches its startup data while the app code downloads, and the 30 s connection check uses the small health endpoint instead of the full startup data (first plan on 4G: 1.14 → 1.05 s).
-- Rotating small structures in the 3D preview is smoother on phones: bonds and centering are computed once, not on every drag step (249 atoms: 29 → 20 ms per step on a phone-speed CPU).
-- PQViewer opened from a managed run loads its first frame once instead of twice, and PQEnalyzer's live updates through `/run-app/` arrive without delay: the proxy now passes the dataset version header and no longer compresses responses twice.
-- PQSetup shows its first run plan one round trip sooner: it waits for the detected calculator and renders the plan once, instead of twice in a row.
-- Rotating the 3D structure preview is smooth on phones with large structures: while you drag, it draws at most 300 atoms and shows all of them again when you let go (3000 atoms: 63 → 20 ms per step on a phone-speed CPU).
-- Editing the run settings over a slow link no longer uploads the whole structure on every change: it is sent once, and later edits send a short key (for 500 atoms with velocities, 115 KB → under 1 KB per edit; about 1 s less at 1 Mbit/s).
-- Requests after a pause of more than 5 seconds no longer wait one extra round trip: the server keeps idle connections open for 75 seconds.
-- The PQSetup web app loads much faster over slow links (mobile, Tailscale): responses are compressed (about 3× less data) and the browser keeps the app's files instead of asking again on every visit.
+## [0.10.0] - 2026-12-15
+
+Faster on phones and slow links.
+
+- The web app loads much faster over slow links: responses are compressed (about 3× less data) and the browser keeps the app's files between visits.
+- The first run plan appears sooner: startup data loads while the app code downloads, and the plan is rendered once (4G: 1.14 → 1.05 s).
+- Editing run settings no longer uploads the whole structure each time (500 atoms: 115 KB → under 1 KB per edit).
+- Rotating the 3D preview is smooth with large structures (3000 atoms: 63 → 20 ms per step on a phone-speed CPU) and small ones (249 atoms: 29 → 20 ms).
+- Requests after a pause no longer wait an extra round trip: idle connections stay open for 75 s.
+- PQViewer and PQEnalyzer opened from a managed run load faster: the proxy passes the dataset version and no longer compresses twice.
 
 ## [0.9.0] - 2026-12-06
 
