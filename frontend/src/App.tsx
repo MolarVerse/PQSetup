@@ -1,4 +1,13 @@
-import { AppHeader, HeaderStatus, HelpButton, HelpPanels, type HelpPage, SearchTrigger, useHealthProbe } from "@molarverse/pq-design";
+import {
+  AppHeader,
+  HeaderStatus,
+  HelpButton,
+  HelpPanels,
+  type HelpPage,
+  SearchTrigger,
+  ThemeToggle,
+  useHealthProbe,
+} from "@molarverse/pq-design";
 import { ManagedRunPanel } from "./ManagedRunPanel";
 import { RunProgressPanel } from "./RunProgressPanel";
 import {
@@ -2084,6 +2093,7 @@ export default function App() {
             <span className="pq-header-action-label">New setup</span>
           </button>
           <HelpButton open={helpPage !== null} onClick={() => setHelpPage("help")} />
+          <ThemeToggle />
         </>}
         />
 

@@ -1,3 +1,42 @@
+/* 3D preview colours; the light values are the original palette. */
+:root {
+  --viewer-cell: #8da0a0;
+  --viewer-cell-generated: #568c99;
+  --viewer-bond: #9aa5a4;
+  --viewer-atom-edge: rgb(23 40 45 / 35%);
+  --viewer-atom-light-edge: #7a8784;
+  --viewer-axis-x: #cf5149;
+  --viewer-axis-y: #4b9a60;
+  --viewer-axis-z: #386bb4;
+  --viewer-label: #596a6d;
+}
+
+:root[data-theme="dark"] {
+  --viewer-cell: #7f9696;
+  --viewer-cell-generated: #5fa3b3;
+  --viewer-bond: #8a9594;
+  --viewer-atom-edge: rgb(0 0 0 / 50%);
+  --viewer-atom-light-edge: #a8b2b0;
+  --viewer-axis-x: #fa4d56;
+  --viewer-axis-y: #42be65;
+  --viewer-axis-z: #4589ff;
+  --viewer-label: #a8a8a8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --viewer-cell: #7f9696;
+    --viewer-cell-generated: #5fa3b3;
+    --viewer-bond: #8a9594;
+    --viewer-atom-edge: rgb(0 0 0 / 50%);
+    --viewer-atom-light-edge: #a8b2b0;
+    --viewer-axis-x: #fa4d56;
+    --viewer-axis-y: #42be65;
+    --viewer-axis-z: #4589ff;
+    --viewer-label: #a8a8a8;
+  }
+}
+
 /*
  * PQSetup page styles: layout of the setup flow (shell, sections, structure,
  * method, run, output, viewer, code pane) on top of @molarverse/pq-design.
@@ -483,12 +522,12 @@ kbd {
 /* Carbon content switcher: selected segment is a dark fill. */
 
 .interaction-model-options > label.selected {
-  color: #fff;
+  color: var(--on-selected);
   background: var(--selected);
 }
 
 .interaction-model-options > label.selected small {
-  color: #c6c6c6;
+  color: color-mix(in srgb, var(--on-selected) 75%, var(--selected));
 }
 
 .interaction-model-options input {
@@ -829,7 +868,7 @@ kbd {
 }
 
 .ensemble-fieldset > div > button.selected {
-  color: #fff;
+  color: var(--on-selected);
   background: var(--selected);
 }
 
@@ -861,7 +900,7 @@ kbd {
 .ensemble-fieldset > div > button.selected small,
 
 .ensemble-fieldset > div > button.selected svg {
-  color: #c6c6c6;
+  color: color-mix(in srgb, var(--on-selected) 75%, var(--selected));
 }
 
 .run-band {
@@ -1002,7 +1041,7 @@ kbd {
 
 .structure-replace.selected {
   border-color: var(--selected);
-  color: #fff;
+  color: var(--on-selected);
   background: var(--selected);
 }
 
@@ -1592,7 +1631,7 @@ kbd {
   gap: 24px;
   padding: 0 14px;
   border: 0;
-  color: #fff;
+  color: var(--on-selected);
   background: var(--accent);
   cursor: pointer;
   font-size: 0.93rem;
@@ -1606,7 +1645,7 @@ kbd {
 .create-run:focus-visible {
   outline: 2px solid var(--focus-color);
   outline-offset: -2px;
-  box-shadow: inset 0 0 0 4px #fff;
+  box-shadow: inset 0 0 0 4px var(--surface);
 }
 
 .output-empty {
@@ -1809,7 +1848,7 @@ kbd {
   overflow: hidden;
   border-radius: var(--radius-sm);
   /* Same colour as .viewer-background so the letterboxed SVG has no seams. */
-  background: #f4f4f4;
+  background: var(--surface-subtle);
   flex-shrink: 0;
   contain: layout paint;
 }
@@ -1863,23 +1902,23 @@ kbd {
 }
 
 .viewer-background {
-  fill: #f4f4f4;
+  fill: var(--surface-subtle);
 }
 
 .cell-edge {
-  stroke: #8da0a0;
+  stroke: var(--viewer-cell);
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
   vector-effect: non-scaling-stroke;
 }
 
 .generated-cell-edge {
-  stroke: #568c99;
+  stroke: var(--viewer-cell-generated);
   stroke-dasharray: 6 5;
 }
 
 .bond {
-  stroke: #9aa5a4;
+  stroke: var(--viewer-bond);
   stroke-width: 4;
   stroke-linecap: round;
 }
@@ -1891,12 +1930,12 @@ kbd {
 }
 
 .atom {
-  stroke: rgb(23 40 45 / 35%);
+  stroke: var(--viewer-atom-edge);
   stroke-width: 1.2;
 }
 
 .atom-light {
-  stroke: #7a8784;
+  stroke: var(--viewer-atom-light-edge);
   stroke-width: 1.6;
 }
 
@@ -1913,19 +1952,19 @@ kbd {
 }
 
 .axis-x {
-  stroke: #cf5149;
+  stroke: var(--viewer-axis-x);
 }
 
 .axis-y {
-  stroke: #4b9a60;
+  stroke: var(--viewer-axis-y);
 }
 
 .axis-z {
-  stroke: #386bb4;
+  stroke: var(--viewer-axis-z);
 }
 
 .axis text {
-  fill: #68787a;
+  fill: var(--viewer-label);
   font-size: 12px;
   text-anchor: middle;
   dominant-baseline: middle;
@@ -1947,8 +1986,8 @@ kbd {
   gap: 5px;
   padding: 3px 6px;
   border-radius: 0;
-  color: #596a6d;
-  background: rgb(255 255 255 / 88%);
+  color: var(--viewer-label);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   font-size: 0.78rem;
   font-weight: 500;
   pointer-events: none;
@@ -1968,7 +2007,7 @@ kbd {
 .generated-cell-label {
   top: 8px;
   right: 8px;
-  color: #386f7c;
+  color: var(--viewer-cell-generated);
 }
 
 .view-controls {
