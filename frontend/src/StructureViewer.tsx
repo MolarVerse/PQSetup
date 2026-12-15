@@ -15,6 +15,7 @@ import {
 } from "react";
 import ChemicalFormula from "./ChemicalFormula";
 import type { Atom, Structure, StructureAnalysis } from "./types";
+import { useResolvedScheme } from "@molarverse/pq-design";
 
 const SHOW_STRUCTURE_KEY = "pqsetup.showStructure";
 const VIEWER_HEIGHT_KEY = "pqsetup.viewerHeight";
@@ -90,6 +91,11 @@ const ELEMENT_COLORS: Record<string, string> = {
   S: "#d7b52f",
   Cl: "#4c9a59",
   Zn: "#6d79a8",
+};
+
+// Elements whose light-theme color disappears on a dark background.
+const DARK_ELEMENT_COLORS: Record<string, string> = {
+  C: "#94a3a7",
 };
 
 const ELEMENT_RADII: Record<string, number> = {
@@ -385,6 +391,7 @@ export default function StructureViewer({
   variant = "inline",
   chromeless = false,
 }: StructureViewerProps) {
+  const scheme = useResolvedScheme();
   const isStage = variant === "stage";
   const [open, setOpen] = useState(
     () => defaultOpen ?? readStoredShowStructure(),
@@ -711,7 +718,7 @@ export default function StructureViewer({
                   cx={x}
                   cy={y}
                   r={radius}
-                  fill={ELEMENT_COLORS[atom.symbol] ?? "#8c6db0"}
+                  fill={(scheme === "dark" ? DARK_ELEMENT_COLORS[atom.symbol] : undefined) ?? ELEMENT_COLORS[atom.symbol] ?? "#8c6db0"}
                   className={`atom ${atom.symbol === "H" ? "atom-light" : ""}`}
                 />
               </g>

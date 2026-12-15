@@ -84,6 +84,13 @@ The launcher follows the recorded input order and stops at the first failed or
 incomplete run. File transfer and scheduler submission remain under the user's
 control; see :doc:`run-packages`.
 
+Light and dark
+--------------
+
+PQSetup follows your system setting. Press the theme button in the header
+(monitor, sun or moon icon) to choose **System**, **Light** or **Dark**. The
+choice is saved in this browser.
+
 Next
 ----
 
