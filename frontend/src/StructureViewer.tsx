@@ -95,7 +95,7 @@ const ELEMENT_COLORS: Record<string, string> = {
 
 // Elements whose light-theme color disappears on a dark background.
 const DARK_ELEMENT_COLORS: Record<string, string> = {
-  C: "#94a3a7",
+  C: "#9aa5b0",
 };
 
 const ELEMENT_RADII: Record<string, number> = {
