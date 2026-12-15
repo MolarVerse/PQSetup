@@ -1,7 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import StructureViewer from "./StructureViewer";
-import type { StructureAnalysis } from "./types";
+import { describe, expect, it, vi } from "vitest";
+import StructureViewer, {
+  buildSceneGeometry,
+  computeBonds,
+  projectScene,
+} from "./StructureViewer";
+import type { Structure, StructureAnalysis } from "./types";
 
 const ANALYSIS: StructureAnalysis = {
   structure: {
@@ -132,5 +136,123 @@ describe("StructureViewer cell presentation", () => {
     expect(markup).toContain("viewer-collapsed");
     expect(markup).not.toContain('class="viewer-stage');
     expect(markup).toContain("H2O");
+  });
+});
+
+function makeStructure(count: number): Structure {
+  return {
+    ...ANALYSIS.structure,
+    atoms: Array.from({ length: count }, (_, index) => ({
+      symbol: "C",
+      position: [index * 2, (index % 5) * 1.5, (index % 3) * 1.2] as [
+        number,
+        number,
+        number,
+      ],
+      molecule_type: 0,
+      velocity: null,
+      force: null,
+    })),
+  };
+}
+
+describe("StructureViewer scene geometry and projection", () => {
+  it("reuses geometry and bonds across rotations and zoom without redoing distance work", () => {
+    const geometry = buildSceneGeometry(
+      ANALYSIS.structure,
+      true,
+      "atoms",
+      false,
+    );
+    const bonds = computeBonds(ANALYSIS.structure.atoms);
+    expect(bonds).toEqual([
+      { left: 0, right: 1 },
+      { left: 0, right: 2 },
+    ]);
+
+    const hypotSpy = vi.spyOn(Math, "hypot");
+    try {
+      const frameA = projectScene(geometry, [0, 0], 1);
+      const frameB = projectScene(geometry, [0.4, 0.9], 1);
+      const frameC = projectScene(geometry, [0.4, 0.9], 1.5);
+
+      expect(hypotSpy).not.toHaveBeenCalled();
+      expect(frameA.cell).toHaveLength(8);
+      expect(frameB.cell).toHaveLength(8);
+      expect(frameB.positionMap.size).toBe(3);
+
+      for (const { left, right } of bonds) {
+        expect(frameB.positionMap.get(left)).toBeDefined();
+        expect(frameB.positionMap.get(right)).toBeDefined();
+      }
+
+      expect(frameB.atoms[0].z).toBeLessThanOrEqual(frameB.atoms[1].z);
+      expect(frameB.atoms[1].z).toBeLessThanOrEqual(frameB.atoms[2].z);
+
+      const h1A = frameA.positionMap.get(1)!;
+      const h1B = frameB.positionMap.get(1)!;
+      const h1C = frameC.positionMap.get(1)!;
+      expect(h1B.x).not.toBeCloseTo(h1A.x, 2);
+      expect(h1C.x - 300).toBeCloseTo((h1B.x - 300) * 1.5, 10);
+      expect(h1C.y - 205).toBeCloseTo((h1B.y - 205) * 1.5, 10);
+      expect(h1C.z).toBeCloseTo(h1B.z, 10);
+    } finally {
+      hypotSpy.mockRestore();
+    }
+  });
+
+  it("computes rotation trig once per frame rather than per atom", () => {
+    const geometry = buildSceneGeometry(makeStructure(50), true, "atoms", false);
+    const cosSpy = vi.spyOn(Math, "cos");
+    const sinSpy = vi.spyOn(Math, "sin");
+    try {
+      const scene = projectScene(geometry, [-0.42, 0.58], 1);
+      expect(cosSpy).toHaveBeenCalledTimes(2);
+      expect(sinSpy).toHaveBeenCalledTimes(2);
+      expect(scene.atoms).toHaveLength(50);
+    } finally {
+      cosSpy.mockRestore();
+      sinSpy.mockRestore();
+    }
+  });
+
+  it("preserves rotation depth ordering, 300-atom drag cap, and bond cutoff", () => {
+    const dimer: Structure = {
+      ...ANALYSIS.structure,
+      cell: null,
+      atoms: [
+        {
+          symbol: "C",
+          position: [0, 0, 0],
+          molecule_type: 0,
+          velocity: null,
+          force: null,
+        },
+        {
+          symbol: "C",
+          position: [2, 0, 0],
+          molecule_type: 0,
+          velocity: null,
+          force: null,
+        },
+      ],
+    };
+    const dimerGeometry = buildSceneGeometry(dimer, false, "atoms", false);
+    const projected = projectScene(dimerGeometry, [0, Math.PI / 2], 1);
+    expect(projected.atoms.map((entry) => entry.index)).toEqual([1, 0]);
+    expect(projected.atoms[0].x).toBeCloseTo(300, 10);
+    expect(projected.atoms[0].y).toBeCloseTo(205, 10);
+    expect(projected.atoms[0].z).toBeCloseTo(-1, 10);
+    expect(projected.atoms[1].z).toBeCloseTo(1, 10);
+    expect(projected.atoms[0].baseRadius).toBeCloseTo(34, 10);
+
+    const large = makeStructure(1500);
+    const fullGeometry = buildSceneGeometry(large, false, "atoms", false);
+    const dragGeometry = buildSceneGeometry(large, false, "atoms", true);
+    expect(fullGeometry.atoms).toHaveLength(750);
+    expect(fullGeometry.sampled).toBe(true);
+    expect(dragGeometry.atoms).toHaveLength(300);
+    expect(dragGeometry.sampled).toBe(true);
+    expect(computeBonds(large.atoms)).toEqual([]);
   });
 });

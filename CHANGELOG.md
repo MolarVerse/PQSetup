@@ -6,6 +6,7 @@ user-visible changes.
 ## [Unreleased]
 
 - PQSetup starts sooner: the page fetches its startup data while the app code downloads, and the 30 s connection check uses the small health endpoint instead of the full startup data (first plan on 4G: 1.14 → 1.05 s).
+- Rotating small structures in the 3D preview is smoother on phones: bonds and centering are computed once, not on every drag step (249 atoms: 29 → 20 ms per step on a phone-speed CPU).
 - PQViewer opened from a managed run loads its first frame once instead of twice, and PQEnalyzer's live updates through `/run-app/` arrive without delay: the proxy now passes the dataset version header and no longer compresses responses twice.
 - PQSetup shows its first run plan one round trip sooner: it waits for the detected calculator and renders the plan once, instead of twice in a row.
 - Rotating the 3D structure preview is smooth on phones with large structures: while you drag, it draws at most 300 atoms and shows all of them again when you let go (3000 atoms: 63 → 20 ms per step on a phone-speed CPU).
