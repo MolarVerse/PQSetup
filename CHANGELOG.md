@@ -5,6 +5,8 @@ user-visible changes.
 
 ## [Unreleased]
 
+- Dark mode: selected buttons use near-white text on the highlight.
+
 - Dark mode: PQSetup follows your system setting, and the header button picks System, Light or Dark. The 3D preview switches too.
 
 ## [0.10.0] - 2026-12-15

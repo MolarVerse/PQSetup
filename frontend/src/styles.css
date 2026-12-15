@@ -1197,7 +1197,7 @@ kbd {
 }
 
 .input-navigator button:hover:not(:disabled) {
-  color: var(--accent-dark);
+  color: var(--on-accent-soft);
   background: var(--accent-soft);
 }
 
@@ -2044,7 +2044,7 @@ kbd {
 }
 
 .view-controls button[aria-pressed="true"] {
-  color: var(--accent-dark);
+  color: var(--on-accent-soft);
   background: var(--surface-blue);
 }
 
