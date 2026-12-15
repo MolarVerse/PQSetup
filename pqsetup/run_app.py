@@ -19,6 +19,7 @@ _WRITE_API = {
     "viewer": {"refresh", "positions", "analysis/rdf"},
     "enalyzer": {"refresh"},
 }
+_PASSTHROUGH_HEADERS = ("x-dataset-generation", "etag", "last-modified")
 
 
 async def serve_run_app(
@@ -46,9 +47,10 @@ async def serve_run_app(
 
     url = await run_in_threadpool(managed.open_app, tool, stage)
     content = await request.body() if request.method == "POST" else None
-    headers = {}
-    if "content-type" in request.headers:
-        headers["content-type"] = request.headers["content-type"]
+    headers = {"accept-encoding": "identity"}
+    for name in ("content-type", "accept"):
+        if name in request.headers:
+            headers[name] = request.headers[name]
     upstream = client.build_request(
         request.method, f"{url}/{path}", params=request.query_params,
         headers=headers, content=content,
@@ -58,6 +60,10 @@ async def serve_run_app(
     except httpx.HTTPError as error:
         raise HTTPException(502, "Companion app is unavailable.") from error
     content_type = result.headers.get("content-type", "application/octet-stream")
+    response_headers = {"Cache-Control": "no-store"}
+    for name in _PASSTHROUGH_HEADERS:
+        if name in result.headers:
+            response_headers[name] = result.headers[name]
     if not path and result.is_success:
         try:
             html = (await result.aread()).decode("utf-8")
@@ -65,9 +71,9 @@ async def serve_run_app(
             await result.aclose()
         base = f"/run-app/{tool}/{stage}/"
         html = re.sub(r'(src|href)="/(?!/)', rf'\1="{base}', html)
-        return Response(html, media_type="text/html", headers={"Cache-Control": "no-store"})
+        return Response(html, media_type="text/html", headers=response_headers)
     return StreamingResponse(
         result.aiter_bytes(), status_code=result.status_code,
         media_type=content_type, background=BackgroundTask(result.aclose),
-        headers={"Cache-Control": "no-store"},
+        headers=response_headers,
     )
