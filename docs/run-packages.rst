@@ -3,8 +3,8 @@
 Run packages
 ============
 
-PQSetup exports a self-contained ZIP archive. After extracting it into a
-project directory, a continued NVT plan with equilibration can look like this:
+**Package** downloads one ZIP with everything the run needs. Unpacked, an NVT
+plan with equilibration and three runs looks like this:
 
 .. code-block:: text
 
@@ -48,7 +48,13 @@ You can also set it once:
 
    PQ_EXECUTABLE=/opt/pq/bin/PQ ./run.sh
 
-The script:
+It runs each input in order, writes one log per input under ``run-logs/``, and
+stops at the first failure. It does not submit a scheduler job.
+
+.. raw:: html
+
+   <details>
+   <summary>Every check the script makes</summary>
 
 #. resolves and checks the executable;
 #. checks that the Python modules the calculator imports are found
@@ -59,12 +65,25 @@ The script:
 #. writes one log per input under ``run-logs/``;
 #. stops at the first non-zero exit or missing ``PQ ended normally`` marker.
 
-It does not submit a scheduler job. Nothing is run when a check fails.
+Nothing is run when a check fails.
+
+.. raw:: html
+
+   </details>
+
+.. raw:: html
+
+   <details>
+   <summary>Python environment of the calculator</summary>
 
 PQ starts its embedded Python from the ``python3`` on ``PATH`` and reads
 ``PYTHONPATH``, so activate the calculator environment before ``./run.sh``.
 If PQ is built against a different Python, skip the module check with
 ``./run.sh --skip-check``.
+
+.. raw:: html
+
+   </details>
 
 Retry after a failure
 ---------------------
@@ -83,7 +102,12 @@ nothing.
 Project manifest
 ----------------
 
-``pqproject.json`` records:
+``pqproject.json`` is the machine-readable record of the package.
+
+.. raw:: html
+
+   <details>
+   <summary>What it records</summary>
 
 * the PQSetup version and target PQ release;
 * the scientific plan and execution order;
@@ -93,16 +117,18 @@ Project manifest
   export;
 * warnings and the result of each PQ validation layer.
 
-The manifest is the machine-readable record. The input header is a readable
-summary for people reviewing individual ``.in`` files; it does not replace
-the manifest or change PQ settings.
+The input header is a readable summary for people reviewing individual
+``.in`` files; it does not replace the manifest or change PQ settings.
+
+.. raw:: html
+
+   </details>
 
 Move to another machine
 -----------------------
 
-The package is designed to be transferred to the machine that has the required
-PQ build and calculator. Re-run environment checks there before a long
-simulation:
+Copy the package to the machine that has the required PQ build and
+calculator. Run the environment checks there before a long simulation:
 
 .. code-block:: bash
 
@@ -122,10 +148,22 @@ To run PQ on the same computer as your browser, enable the local launcher:
 
    pqsetup serve --run-directory ./runs
 
-Choose **Start simulation** instead of **Package**. Each attempt uses a
-new directory under `runs`. Keep the server running to see live progress.
-The launcher log is in `.pqsetup/launcher.log` in the run directory.
-Companion apps must be installed and on the server's PATH. Once output is
-readable, open a stage in PQViewer or PQEnalyzer. The latter needs a
-version with `--run-progress` support. This launch mode is not available
-through a reverse proxy.
+Choose **Start simulation** instead of **Package**. Each attempt uses a new
+directory under ``runs``. Keep the server running to see live progress.
+
+.. raw:: html
+
+   <details>
+   <summary>Logs, companion apps and limits</summary>
+
+The launcher log is ``.pqsetup/launcher.log`` in the run directory.
+
+Once output is readable, open a stage in PQViewer or PQEnalyzer. Both must be
+installed and on the server's PATH; PQEnalyzer needs a version with
+``--run-progress`` support.
+
+This launch mode is not available through a reverse proxy.
+
+.. raw:: html
+
+   </details>
