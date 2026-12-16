@@ -2,7 +2,7 @@
 
 Prepare and inspect portable input packages for [PQ](https://github.com/MolarVerse/PQ) in your browser.
 
-![PQSetup structure, method and run controls](docs/assets/screenshots/workspace.png)
+![PQSetup structure, method and run controls](docs/assets/screenshots/workspace-light.png)
 
 ## Start
 

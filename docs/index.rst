@@ -1,69 +1,46 @@
 .. _overview:
 
 PQSetup
-========
+=======
 
-Prepare, inspect, and package PQ simulation inputs in a local browser.
+.. container:: pq-hero
 
-.. figure:: assets/screenshots/workspace.png
-   :alt: PQSetup workspace showing structure, method, and run controls
-   :class: pq-workspace
-   :align: center
+   Set up a PQ simulation in your browser: pick a structure and a method,
+   plan the run, check the inputs, and download one package.
 
-   Structure, method, run conditions, and output follow one top-to-bottom
-   workflow.
+   .. image:: assets/screenshots/workspace-light.png
+      :class: only-light
+      :alt: PQSetup page with the water example under Structure, a QM calculator under Method, and the NVT run controls
 
-Start
------
+   .. image:: assets/screenshots/workspace-dark.png
+      :class: only-dark
+      :alt: PQSetup page with the water example under Structure, a QM calculator under Method, and the NVT run controls, dark theme
 
 .. code-block:: bash
 
-   python3 -m venv .venv
-   source .venv/bin/activate
    python -m pip install MolarVerse-PQSetup
    pqsetup
 
-Python 3.11 or newer is required. The interface is included in the package.
+Python 3.11 or newer. The page opens with a small water example; replace its
+structure, model, cell and run length before research use.
 
-Three steps
------------
+.. container:: pq-cards
 
-#. Import a structure, choose QM or MM, and add the required method files.
-#. Set the ensemble, coupling, timestep, length, and optional equilibration.
-#. Review the scientific plan and generated PQ inputs, then package the run.
+   - :doc:`First package <getting-started>`
+     Structure, run plan, review and download in three steps.
+   - :doc:`Find a control <workflow>`
+     What each section does, shortcuts, crystals and proteins.
+   - :doc:`Run it <run-packages>`
+     What the ZIP holds and how ``run.sh`` runs it.
+   - :doc:`Remote access <remote-access>`
+     Use PQSetup on a cluster through SSH or VPN.
 
-The bundled water system is a short vacuum example. Replace its structure,
-model, cell, and run length before research use.
+Reference: :doc:`what the checks cover <validation>` ·
+:doc:`files, cells and calculators <reference/compatibility>` ·
+:doc:`PQ keywords <reference/settings>` · :doc:`CLI <reference/cli>` ·
+:doc:`troubleshooting <troubleshooting>`
 
-Manual
-------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 38 62
-
-   * - Task
-     - Page
-   * - Install and create a first package
-     - :doc:`getting-started`
-   * - Find a control in the interface
-     - :doc:`workflow`
-   * - Understand which checks ran
-     - :doc:`validation`
-   * - Check supported files, cells, and calculators
-     - :doc:`reference/compatibility`
-   * - Inspect advanced PQ keywords
-     - :doc:`reference/settings`
-   * - Run or transfer a package
-     - :doc:`run-packages`
-   * - Use PQSetup through SSH or VPN
-     - :doc:`remote-access`
-   * - Resolve a blocked package or runtime problem
-     - :doc:`troubleshooting`
-
-.. note::
-
-   PQSetup is pre-1.0. File and Python interfaces may change.
+PQSetup is pre-1.0. File and Python interfaces may change.
 
 .. toctree::
    :hidden:

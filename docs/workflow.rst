@@ -3,9 +3,16 @@
 Build a run
 ===========
 
-PQSetup follows one direction: **Structure**, **Method**, **Run**, then
-**Output**. The table below is the control map; detailed scientific and format
-rules live in the linked references.
+The page reads top to bottom: **Structure**, **Method**, **Run**, then
+**Output**.
+
+.. image:: assets/screenshots/workspace-light.png
+   :class: only-light
+   :alt: PQSetup page with Structure, Method and Run sections and the Package button at the bottom
+
+.. image:: assets/screenshots/workspace-dark.png
+   :class: only-dark
+   :alt: PQSetup page with Structure, Method and Run sections and the Package button at the bottom, dark theme
 
 Control map
 -----------
@@ -39,18 +46,28 @@ Control map
 Resume a setup
 --------------
 
-The page remembers the current setup in this browser, so a refresh or a new
-tab on the same address brings it back with a note. **Reset** in the header
-starts clean and forgets it. A very large structure is not kept; the note then
-asks to import it again.
+The page remembers your setup in this browser. A refresh or a new tab on the
+same address brings it back with a note. **New setup** in the header starts
+clean and forgets it.
+
+.. raw:: html
+
+   <details>
+   <summary>Large structures and exported run folders</summary>
+
+A very large structure is not kept; the note then asks to import it again.
 
 Importing an exported run folder reads ``pqproject.json`` and restores the
 calculator, ensemble, steps, timestep, run count, equilibration, seed and
 package name, together with the packaged structure and method files. The note
 lists what was imported and names files missing from the folder.
 
-Scientific checks
------------------
+.. raw:: html
+
+   </details>
+
+Good to know
+------------
 
 * The bundled water structure is one molecule in a generated vacuum cell.
 * Imported trajectories use their final frame; the original file is unchanged.
