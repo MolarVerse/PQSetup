@@ -36,7 +36,7 @@ QM calculators
        ``dispersion``
      - ``slakos = custom`` requires ``slakos_path``. PQ enables third order
        for 3ob when the key is absent and disables it otherwise; Hubbard
-       derivatives (``El: value, …``) are only offered — and only accepted —
+       derivatives (``El: value, …``) are offered and accepted only
        with third order on. D3 dispersion is on by default.
    * - MACE-MP, MACE-OFF
      - ``mace_model``, ``mace_model_path``, ``mace_mode``, ``dispersion``

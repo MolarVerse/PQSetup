@@ -13,7 +13,7 @@ From the consumer's frontend directory:
 
 .. code-block:: bash
 
-   npm install "https://github.com/MolarVerse/PQDesign/releases/download/v0.1.3/molarverse-pq-design-0.1.3.tgz"
+   npm install "https://github.com/MolarVerse/PQDesign/releases/download/v0.5.0/molarverse-pq-design-0.5.0.tgz"
 
 Commit ``package.json`` and ``package-lock.json``. ``npm ci`` then installs the
 same package version in CI and on another machine. React 19 and Lucide are peer
@@ -40,6 +40,15 @@ Choose the import that matches the UI:
    // App using its own controls, such as PQViewer
    import "@molarverse/pq-design/tokens.css";
    import "./viewer.css";
+
+Dark mode
+---------
+
+The tokens carry light and dark values. PQSetup puts ``ThemeToggle`` in the
+header and writes the stored choice to ``<html data-theme>`` in
+``index.html`` before the first paint. The 3D preview is a canvas, so
+``StructureViewer.tsx`` reads ``useResolvedScheme()`` for its colors. Use the
+CSS variables in app styles, not fixed colors.
 
 Keep product-specific layout rules in the consuming app. ``tokens.json`` is
 also exported for non-CSS consumers. The CSS font stack prefers IBM Plex Mono;

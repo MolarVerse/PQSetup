@@ -6,7 +6,7 @@ PQ inputs
 
 PQSetup currently writes inputs for the stable PQ v1.1.0 release. Its keyword
 list is checked against the v1.1.0 input parsers; it does not expose
-unreleased keywords merely because they exist on a development branch (see
+unreleased keywords that exist only on a development branch (see
 :doc:`settings`).
 
 .. list-table::
@@ -92,8 +92,8 @@ PQ reads ``moldescriptor_file`` when atoms in the ``.rst`` carry a molecule
 type other than 0, for GUFF force fields, and for water models. It is not
 needed for NPT by itself: untyped atoms become one-atom molecules. Because
 naming the file in the input makes PQ insist that it exists, PQSetup writes
-``moldescriptor_file`` only when a descriptor is actually packed — always for
-MM, and for QM when the structure carries molecule types.
+``moldescriptor_file`` only when a descriptor is packed: always for MM, and
+for QM when the structure carries molecule types.
 
 Platform notes
 --------------

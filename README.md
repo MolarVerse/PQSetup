@@ -27,6 +27,9 @@ topology (`.prmtop` or `.parm7`) and restart (`.inpcrd` or `.rst7`). A successfu
 the current structure and setup files. Select files from the same system:
 matching atom counts alone do not verify atom order.
 
+PQSetup follows the system light or dark setting. The theme button in the
+header switches between System, Light and Dark; the 3D preview follows.
+
 The bundled water system is a vacuum demonstration. Check the physical model,
 cell and sampling before research use; input validation does not establish convergence.
 

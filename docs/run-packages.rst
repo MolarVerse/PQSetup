@@ -100,9 +100,8 @@ the manifest or change PQ settings.
 Move to another machine
 -----------------------
 
-The package is designed to be transferred to the machine that has the required
-PQ build and calculator. Re-run environment checks there before a long
-simulation:
+Copy the package to the machine that has the required PQ build and
+calculator. Run the environment checks there before a long simulation:
 
 .. code-block:: bash
 
@@ -123,9 +122,9 @@ To run PQ on the same computer as your browser, enable the local launcher:
    pqsetup serve --run-directory ./runs
 
 Choose **Start simulation** instead of **Package**. Each attempt uses a
-new directory under `runs`. Keep the server running to see live progress.
-The launcher log is in `.pqsetup/launcher.log` in the run directory.
+new directory under ``runs``. Keep the server running to see live progress.
+The launcher log is ``.pqsetup/launcher.log`` in the run directory.
 Companion apps must be installed and on the server's PATH. Once output is
 readable, open a stage in PQViewer or PQEnalyzer. The latter needs a
-version with `--run-progress` support. This launch mode is not available
+version with ``--run-progress`` support. This launch mode is not available
 through a reverse proxy.

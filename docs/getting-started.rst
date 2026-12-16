@@ -87,9 +87,10 @@ control; see :doc:`run-packages`.
 Light and dark
 --------------
 
-PQSetup follows your system setting. Press the theme button in the header
-(monitor, sun or moon icon) to choose **System**, **Light** or **Dark**. The
-choice is saved in this browser.
+PQSetup follows your system setting. Press the theme button at the right end
+of the header (monitor, sun or moon icon) to move to the next of **System**,
+**Light** and **Dark**. The 3D preview switches with the page. The choice is
+saved in this browser and shared with other PQ apps on the same address.
 
 Next
 ----

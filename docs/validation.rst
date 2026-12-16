@@ -4,7 +4,7 @@ Validation
 ==========
 
 PQSetup separates local checks, environment discovery, and PQ parser
-validation. The interface states which layers actually ran.
+validation. The interface states which layers ran.
 
 Local preflight
 ---------------
@@ -24,9 +24,9 @@ Local checks run while the setup is edited. They cover:
 * restart names and generated-input consistency.
 
 Only settings that are visible on the page reach the input. Values you typed
-under a hidden control — a manostat after switching back to NVT, MM
-constraints after switching to QM — are remembered for when you return, but
-never written.
+under a hidden control are remembered for when you return, but never written.
+Examples are a manostat after switching back to NVT, or MM constraints after
+switching to QM.
 
 The close-contact scan is a bounded geometric heuristic. It reports up to 200
 contacts and does not establish bonding, protonation, or chemical correctness.
