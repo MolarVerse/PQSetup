@@ -5,7 +5,7 @@ Browser captures, 2026-12-16, PQSetup 0.11.0 from PyPI, started with
 and its built-in water example. Captured with headless Chromium 155 on Linux.
 Each view exists as -light.png and -dark.png (theme set with the browser
 color scheme and the 'pq-theme' key). Files are 256-color PNGs to keep them
-small. No calculator was installed, so Method reads "not detected".
+small. PQ and DFTB+ with xTB support were installed, so all checks pass.
 
 workspace-*: initial page, 1280 x 800.
 structure-3d-*: 3D pressed in Structure, 1280 x 800.

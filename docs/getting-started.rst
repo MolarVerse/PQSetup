@@ -47,9 +47,9 @@ Then choose QM or MM and add the method files.
    :class: only-dark
    :alt: Structure section with the water example, Method section with QM selected and the ASE xTB calculator, dark theme
 
-The water example uses ASE · xTB in a generated vacuum cell. **not detected**
-means the calculator is not installed on this computer; you can still create
-the inputs.
+The water example uses ASE · xTB in a generated vacuum cell. If the calculator
+is not installed, PQSetup says **not detected**; you can still create the
+inputs.
 
 Press **3D** to look at the structure.
 
